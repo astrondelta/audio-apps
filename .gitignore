@@ -9,3 +9,6 @@ echolocate/Echolution 2.app/
 
 # echolocate: personal pedal preset backups
 echolocate/backups/
+
+# vst3-host: JUCE framework (download separately)
+vst3-host/JUCE/
