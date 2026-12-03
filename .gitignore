@@ -1,1 +1,11 @@
 .DS_Store
+
+# echolocate: installed packages and build output
+echolocate/src/node_modules/
+echolocate/src/dist/
+
+# echolocate: original Pigtronix app (third-party, copyrighted)
+echolocate/Echolution 2.app/
+
+# echolocate: personal pedal preset backups
+echolocate/backups/

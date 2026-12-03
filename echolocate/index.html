@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Echolocation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
+<style>
+:root{
+  --bg:#141518; --panel:#1d1f23; --line:#2c2f35; --text:#d9dce1; --mute:#8b919b;
+  --metal1:#2b2d31; --metal2:#1a1b1e; --silk:#e9e7e1;
+  --blue:#3fa9ff; --blue-glow:rgba(63,169,255,.75);
+  --amber:#ffb23f; --amber-glow:rgba(255,178,63,.7);
+  --red:#ff3b3b; --green:#5dff6a; --accent:#3fa9ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;user-select:none}
+button,select,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#0f1012;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .brand{font-weight:800;letter-spacing:.18em;font-size:14px}
+header .brand span{color:var(--accent)}
+header label{color:var(--mute);display:flex;align-items:center;gap:6px}
+header select,header input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:3px 6px}
+.status{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:#555}
+.dot.ok{background:var(--green);box-shadow:0 0 6px var(--green)}
+.dot.tx{background:var(--red);box-shadow:0 0 6px var(--red)}
+.app{display:grid;grid-template-columns:270px 1fr;height:calc(100% - 46px)}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#17181b}
+aside .list{overflow:auto;flex:1;padding:6px 0}
+.bank{margin:4px 0 8px}
+.bank h4{margin:0;padding:4px 12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between}
+.slot{display:flex;gap:8px;padding:3px 12px;cursor:default;border-left:3px solid transparent}
+.slot:hover{background:#202227}
+.slot.sel{background:#232832;border-left-color:var(--accent)}
+.slot.cur{font-weight:700}
+.slot .n{width:22px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.slot.empty .nm{color:#6d727b;font-style:italic}
+.slot .tag{margin-left:auto;font-size:10px;color:var(--amber)}
+aside .actions{border-top:1px solid var(--line);padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn{background:#262930;border:1px solid #363a42;border-radius:6px;padding:6px 8px;cursor:pointer;text-align:center}
+.btn:hover{background:#2e323a}
+.btn.primary{background:#1d4f7a;border-color:#2a6aa1}
+.btn.primary:hover{background:#235d8f}
+.btn.wide{grid-column:span 2}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main{overflow:auto;padding:18px 22px 40px}
+.toolbar{display:flex;gap:10px;align-items:center;margin:0 auto 14px;max-width:980px;flex-wrap:wrap}
+.toolbar input.name{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:15px;font-weight:600}
+.banner{max-width:980px;margin:0 auto 12px;padding:8px 12px;border-radius:6px;background:#2a2416;border:1px solid #4d3f1d;color:#f1d79b;display:none}
+.banner.show{display:block}
+
+/* ---------- pedal ---------- */
+.pedal{position:relative;max-width:980px;margin:0 auto;border-radius:18px;padding:26px 34px 30px;
+  background:linear-gradient(160deg,#34363b 0%,#232428 45%,#1b1c1f 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08), inset 0 -2px 0 rgba(0,0,0,.6);
+  border:1px solid #0c0c0d}
+.pedal:before{content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
+.screw{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9a9da3,#4b4e53 70%);box-shadow:0 1px 2px #000}
+.screw:after{content:"";position:absolute;left:3px;right:3px;top:6px;height:2px;background:#2a2b2e;transform:rotate(35deg)}
+.s1{left:12px;top:12px}.s2{right:12px;top:12px}.s3{left:12px;bottom:12px}.s4{right:12px;bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.knobs{display:flex;gap:22px}
+.knob{width:100px;text-align:center;color:var(--silk)}
+.knob .lbl{font-size:11px;font-weight:700;letter-spacing:.14em;margin-bottom:2px}
+.knob svg{display:block;margin:0 auto;cursor:ns-resize;touch-action:none}
+.knob .val{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;height:15px}
+.knob.exp-primary .lbl{color:var(--blue);text-shadow:0 0 6px var(--blue-glow)}
+.preset{display:flex;gap:16px;align-items:center;padding:4px 6px}
+.display{width:84px;height:110px;background:#060707;border-radius:8px;border:1px solid #000;box-shadow:inset 0 2px 8px #000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.bankbar{display:flex;gap:4px}
+.bankbar i{width:9px;height:4px;border-radius:2px;background:#2c1414}
+.bankbar i.on{background:var(--red);box-shadow:0 0 5px var(--red)}
+.enc{text-align:center;color:var(--silk)}
+.enc .lbl{font-size:11px;font-weight:700;letter-spacing:.14em;margin-bottom:2px}
+.enc .hint{font-size:10px;color:var(--mute);margin-top:2px}
+.logo{margin:20px 0 14px;text-align:center;color:var(--silk);font-weight:800;letter-spacing:.42em;font-size:22px}
+.logo small{display:block;font-size:9px;letter-spacing:.5em;color:#9aa0a8;font-weight:600;margin-top:2px}
+.switches{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px}
+.ts{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.05);border-radius:10px;padding:8px 10px 9px;color:var(--silk)}
+.ts .title{font-size:10px;font-weight:700;letter-spacing:.14em;text-align:center;margin-bottom:6px;opacity:.9}
+.ts .leds{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;min-height:34px;align-content:center}
+.led{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;letter-spacing:.05em;cursor:pointer;color:#c9c9c4;padding:1px 2px;border-radius:3px}
+.led:hover{background:rgba(255,255,255,.06)}
+.led i{width:7px;height:7px;border-radius:50%;background:#18263a;box-shadow:inset 0 1px 1px #000;flex:none}
+.led.on i{background:var(--blue);box-shadow:0 0 6px var(--blue-glow),0 0 2px #fff inset}
+.led.on.amber i{background:var(--amber);box-shadow:0 0 6px var(--amber-glow)}
+.led.dim i{background:#245585;box-shadow:0 0 3px rgba(63,169,255,.35)}
+.led.rel:after{content:"†";color:var(--mute);font-size:9px}
+.tapmode{display:inline-flex;margin-left:8px;vertical-align:middle;border:1px solid #000;border-radius:8px;overflow:hidden}
+.tapmode button{font:inherit;font-size:9px;font-weight:700;letter-spacing:.06em;color:#aeb3ba;background:#1c1d20;border:0;padding:2px 6px;cursor:pointer}
+.tapmode button+button{border-left:1px solid #000}
+.tapmode button[data-n="1"].on{color:#fff;background:#1d4f7d}
+.tapmode button[data-n="2"].on{color:#1a1206;background:var(--amber)}
+.ts .padrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
+.pad{width:46px;height:30px;border-radius:15px;border:1px solid #000;cursor:pointer;
+  background:linear-gradient(#45484e,#26282c);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 4px rgba(0,0,0,.5)}
+.pad:active,.pad.down{background:linear-gradient(#2b2d31,#3c3f45);box-shadow:inset 0 2px 4px #000}
+.ts .longcap{font-size:9px;color:#9aa0a8;letter-spacing:.06em}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;padding:0 40px}
+.fsw{text-align:center;color:var(--silk)}
+.fsw .lbl{font-size:11px;font-weight:700;letter-spacing:.16em;margin-top:8px}
+.fsw .bigled{width:12px;height:12px;border-radius:50%;margin:0 auto 10px;background:#2a0f0f;box-shadow:inset 0 1px 2px #000}
+.fsw .bigled.on{background:var(--red);box-shadow:0 0 10px var(--red)}
+.fsw .bigled.blue.on{background:var(--blue);box-shadow:0 0 10px var(--blue-glow)}
+.stomp{width:74px;height:74px;border-radius:50%;cursor:pointer;border:none;
+  background:radial-gradient(circle at 40% 35%,#f4f5f6,#a7abb1 45%,#62666c 75%,#3a3c40);
+  box-shadow:0 6px 10px rgba(0,0,0,.6),inset 0 -3px 6px rgba(0,0,0,.35)}
+.stomp:active{transform:translateY(2px);box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 -3px 6px rgba(0,0,0,.35)}
+.tapgrp{display:flex;align-items:flex-end;gap:16px}
+.notediv{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--silk)}
+.notediv .grid4{display:grid;grid-template-columns:repeat(4,auto);gap:4px}
+.notediv button{font:600 11px/1 inherit;font-family:inherit;color:#cfd3d8;background:#1c1d20;border:1px solid #000;border-radius:10px;padding:5px 7px;cursor:pointer;min-width:38px}
+.notediv button.on{color:#fff;background:#1d4f7d;box-shadow:0 0 6px var(--blue-glow)}
+.notediv .bpm{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.08em;color:var(--mute)}
+.notediv .bpm input{width:52px;font:inherit;font-size:11px;color:#e6e8eb;background:#0e0e10;border:1px solid #000;border-radius:6px;padding:3px 5px;text-align:right}
+.notediv #syncBtn{min-width:0;padding:3px 7px;font-size:10px;letter-spacing:.1em}
+.notediv .lbl{font-size:11px;font-weight:700;letter-spacing:.16em}
+.midiled{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute);font-size:10px;letter-spacing:.12em}
+.midiled i{width:8px;height:8px;border-radius:50%;background:#2a0f0f}
+.midiled i.on{background:var(--red);box-shadow:0 0 8px var(--red)}
+
+/* ---------- advanced ---------- */
+.adv{max-width:980px;margin:18px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.adv summary{padding:10px 14px;cursor:pointer;font-weight:700;letter-spacing:.06em}
+.adv .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 22px;padding:4px 16px 16px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
+.field label b{color:var(--text);font-weight:600;text-transform:none;letter-spacing:0}
+.field select{background:#25282e;border:1px solid var(--line);border-radius:5px;padding:5px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.adv h5{grid-column:1/-1;margin:8px 0 -4px;color:var(--accent);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.chk{display:flex;align-items:center;gap:8px;color:var(--text)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.log{white-space:pre;grid-column:1/-1;height:130px;overflow:auto;background:#0d0e10;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#9fb3c8;user-select:text}
+.note{grid-column:1/-1;color:var(--mute);font-size:11.5px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#24303d;border:1px solid #33506e;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:320px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 10px}
+dialog select{width:100%;background:#25282e;border:1px solid var(--line);border-radius:5px;padding:6px;margin:6px 0 14px}
+dialog .btnrow{justify-content:flex-end}
+/* ---------- USB ---------- */
+.status.usb{margin-left:0}
+.slot .usb{font-size:9px;color:var(--green);opacity:.75;align-self:center}
+.usbinfo{grid-column:1/-1;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);word-break:break-all}
+.usbinfo b{color:var(--text);font-weight:600}
+.bytes{grid-column:1/-1;display:grid;grid-template-columns:repeat(16,1fr);gap:3px;font:11px ui-monospace,Menlo,Consolas,monospace}
+.bytes span{background:#0d0e10;border:1px solid var(--line);border-radius:4px;padding:3px 0;text-align:center;color:#9fb3c8;transition:background .6s}
+.bytes span small{display:block;font-size:8.5px;color:#5d6570}
+.bytes span.chg{background:#3a2f12;border-color:var(--amber);color:#fff;transition:none}
+.decoded{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:2px 18px;font:11px/1.55 ui-monospace,Menlo,Consolas,monospace;color:var(--mute)}
+.decoded div{display:flex;justify-content:space-between;border-bottom:1px dotted #2a2d33}
+.decoded b{color:var(--text);font-weight:600}
+.maplog{grid-column:1/-1;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);max-height:320px;overflow:auto;white-space:pre}
+.maplog:empty{display:none}
+.maplog b{color:var(--amber);font-weight:600}
+.decoded .chg b{color:var(--amber)}
+@keyframes blink{50%{opacity:.15}}
+.blink{animation:blink .7s steps(1) infinite}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">ECHO<span>LOCATION</span></div>
+  <label>MIDI Out <select id="outSel"><option value="">— Virtual E2 (offline) —</option></select></label>
+  <label>MIDI In <select id="inSel"><option value="">— none —</option></select></label>
+  <label>Channel <select id="chSel"></select></label>
+  <label title="Delay between outgoing MIDI messages. Raise this if the pedal misses changes.">Pacing <input id="pace" type="number" min="0" max="50" value="8" style="width:52px"> ms</label>
+  <label class="chk" title="When you click a preset in the list, send Program Change and the stored patch to the pedal"><input id="autoSend" type="checkbox" checked> Live send</label>
+  <div class="status"><span id="midiDot" class="dot"></span><span id="midiStatus">Starting MIDI…</span></div>
+  <div class="status usb"><span id="usbDot" class="dot"></span><span id="usbStatus">USB off</span></div>
+  <button class="btn" id="usbBtn" title="Connect to the pedal's USB port directly (reads and writes presets)">Connect USB</button>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="list" id="lib"></div>
+    <div class="actions">
+      <button class="btn primary wide" id="bStore" title="Store the editor's current settings into a preset slot (and write to the pedal if connected)">Save To…</button>
+      <button class="btn" id="bSendAll" title="Push every setting in the editor to the pedal (audition, no save)">Send to Pedal</button>
+      <button class="btn" id="bRevert" title="Discard edits and reload this slot">Revert</button>
+      <button class="btn" id="bExpP">Save Preset to File</button>
+      <button class="btn" id="bImpP">Load Preset File</button>
+      <button class="btn" id="bExpB">Save Bank to File</button>
+      <button class="btn" id="bImpB">Load Bank File</button>
+      <button class="btn" id="bExpD">Save Device Set</button>
+      <button class="btn" id="bImpD">Load Device Set</button>
+      <button class="btn wide" id="bWriteAll" title="Write every filled library slot to the pedal's memory">Write Device Set to Pedal</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <input class="name" id="pname" maxlength="32" spellcheck="false" placeholder="Preset name">
+      <button class="btn" id="bInit" title="Reset editor to a basic init patch">Init Patch</button>
+    </div>
+    <div class="banner" id="banner"></div>
+
+    <div class="pedal" id="pedal">
+      <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+      <div class="row">
+        <div class="knobs" id="knobs"></div>
+        <div class="preset">
+          <div class="display"><div class="bankbar" id="bankbar"></div><svg id="seg" width="46" height="72" viewBox="0 0 46 72"></svg></div>
+          <div class="enc" id="enc"></div>
+        </div>
+      </div>
+      <div class="logo">ECHOLUTION 2<small>MULTI-TAP STEREO MODULATION DELAY</small></div>
+      <div class="switches" id="switches"></div>
+      <div class="foot">
+        <div class="tapgrp">
+          <div class="fsw"><div class="bigled blue" id="tapLed"></div><button class="stomp" id="tapBtn" title="Tap Tempo: tap quarter notes, twice or more. The delay is set to the chosen note value (sent over USB, or MIDI)"></button><div class="lbl">TAP TEMPO</div></div>
+          <div class="notediv">
+            <div class="bpm"><input id="bpmIn" type="number" min="20" max="400" step="0.1" title="Tempo in BPM (quarter notes). Type one or tap it."> BPM <b id="noteMs"></b><button id="syncBtn" title="SYNC: the TIME knob snaps to note values of the tapped or typed tempo">SYNC</button></div>
+            <div class="grid4" id="noteBtns"></div>
+            <div class="lbl">NOTE VALUE</div>
+          </div>
+        </div>
+        <div class="midiled"><i id="midiLed"></i>MIDI</div>
+        <div class="fsw"><div class="bigled" id="engLed"></div><button class="stomp" id="engBtn" title="Engage / bypass (sent over USB, or MIDI CC 27)"></button><div class="lbl">ENGAGE</div></div>
+      </div>
+    </div>
+
+    <details class="adv" open>
+      <summary>Advanced Options</summary>
+      <div class="grid">
+        <h5>Filter cutoffs (saved per preset)</h5>
+        <div class="field"><label>Default filter <b id="vCutD"></b></label><input type="range" min="0" max="127" id="cutD"></div>
+        <div class="field"><label>LP filter <b id="vCutL"></b></label><input type="range" min="0" max="127" id="cutL"></div>
+        <div class="field"><label>Tape filter <b id="vCutT"></b></label><input type="range" min="0" max="127" id="cutT"></div>
+
+        <h5>Pitch / Jump (Max Pitch)</h5>
+        <div class="field"><label>First tap max pitch</label><select id="pit1"></select></div>
+        <div class="field"><label>Second tap max pitch</label><select id="pit2"></select></div>
+        <div class="field"><label>Second tap volume <b id="vT2"></b></label><input type="range" min="0" max="127" id="t2vol"></div>
+
+        <h5>Performance</h5>
+        <div class="field"><label>Expression pedal (CC 4) <b id="vExp"></b></label><input type="range" min="0" max="127" value="0" id="expSim"></div>
+        <div class="field"><label>Remote footswitches</label><div class="btnrow"><button class="btn" id="bJump">Jump / Preset 1-2</button><button class="btn" id="bFreeze">Freeze / Preset 3-4</button></div></div>
+        <div class="field"><label>Looper (CC 31)</label><div class="btnrow"><button class="btn" id="bLoop">Open / Close Loop</button></div></div>
+
+        <h5>Global settings (sent immediately, not stored in presets)</h5>
+        <label class="chk"><input type="checkbox" id="gClkIn"> Enable MIDI Clock In (CC 79)</label>
+        <label class="chk"><input type="checkbox" id="gClkOut"> Enable MIDI Clock Out (CC 80)</label>
+        <label class="chk"><input type="checkbox" id="gClkCopy"> Copy MIDI Clock (CC 81)</label>
+
+        <h5>USB direct connection (experimental)</h5>
+        <div class="usbinfo" id="usbInfo">Not connected. Plug the pedal's USB port into the computer and click <b>Connect USB</b>.</div>
+        <div class="field"><label>Presets</label><div class="btnrow">
+          <button class="btn" id="usbReadAll" title="Read all 60 presets from the pedal into the library and save a backup file">Back Up Pedal</button>
+          <button class="btn" id="usbRestore" title="Write a USB backup file back to the pedal's memory">Restore Backup</button></div></div>
+        <div class="field"><label>Map MIDI → USB (needs MIDI and USB both connected)</label><div class="btnrow">
+          <select id="mapSet" title="Which settings to probe"><option value="main">Unmapped settings (49 probes, ~30 s)</option><option value="sweep">Sweep: tap pitch, cutoff, tap 2 volume (~170 probes, ~2 min)</option></select>
+          <button class="btn" id="mapRun" title="Send each unmapped MIDI setting, read the pedal's live bytes over USB after each one, and record what changed. Stored presets aren't touched.">Run Mapper</button>
+          <button class="btn" id="mapStop" disabled>Stop</button>
+          <button class="btn" id="mapSave" disabled title="Save the results as a .json file">Save Results</button></div></div>
+        <div class="maplog" id="mapOut"></div>
+        <div class="field"><label>Knob scale on the pedal <b id="vKnobMax"></b></label><select id="usbKnobMax">
+          <option value="255">0–255 (firmware 107)</option><option value="127">0–127</option></select></div>
+        <div class="field"><label>Live state</label>
+          <label class="chk" style="text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" id="usbPoll"> Poll the pedal (RP99) when it's quiet</label></div>
+        <div class="bytes" id="usbBytes"></div>
+        <div class="decoded" id="usbDecoded"></div>
+        <div class="note">The pedal's live sound (32 bytes) appears above when connected. Changed bytes flash amber, so you can turn a knob or press a switch on the pedal and see which byte moves.
+          Linked both ways over USB: the five knobs, delay time and tap tempo, multi-taps, filters (type, sweep, crush), reverse/duck, HALO, PONG, LFO wave and sync, time range and delay off, delay line I/O and dry kill, EXP target, ENV→EXP and 2nd tap volume, tap pitch sizes and filter cutoffs. Settings not mapped yet (envelope and heel/toe ranges) are kept as raw bytes and written back unchanged. See docs/FEATURES.md. Firmware updates are deliberately not supported.</div>
+
+        <h5>MIDI monitor</h5>
+        <div class="log" id="log"></div>
+        <div class="note">Touch switches: <b>click</b> = short press, <b>hold</b> = long press, click an LED label to jump straight to that setting.
+          Items marked † (LFO Sync, Delay Off) only exist as long-press toggles in the pedal's MIDI map, so the editor sends a toggle and can't restore them with "Send to Pedal". Expression and envelope advanced mapping isn't in the published MIDI map, so it can't be edited from here.</div>
+      </div>
+    </details>
+  </main>
+</div>
+
+<dialog id="dlg"><h3 id="dlgTitle">Save To</h3><div id="dlgBody"></div><select id="dlgSel"></select>
+  <div class="btnrow"><button class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">OK</button></div></dialog>
+<input type="file" id="fileIn" accept=".json,.e2preset,.e2bank,.e2set,.e2usb,application/json" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================== constants from the E2 manual ================== */
+const FACTORY = ["Echolution 2 Basic","Tape Slap","Dotted Eigth Mod","Golden Stereo Wash","Sample and Hold","Halo Sync","Angels","DUB WARS","hey you... DUCK","tape REVERSE",
+"Dark Mod Delay","Tape Warble","Comb Filter","Sync Sweep Filter","LP Sweep Sync","Stereo Tape Sweep","Comb Saw Sweep","4 Lou (Reed)","Loveless Heart","Stereo Strobe",
+"Memory Mod Delay","PCM42 Sq. Mod","Space Echo","2290 Duck Pong","DL4 Sweep","SDD3000","Big Green Analogue","Echoplex","Shimmer","Crystal",
+"Super LFO Chorus","DynaFlanger","Doubler","Dimension Chorus","Vibrato","Flanger","ResoFlange","Sweeper Mod","Envelope Rotary Chirp","Halo Chorus Sweep",
+"LP Halo","Stereo Halo Sweep","Swell","Pure Crush","DynaCrush","Acid Head","LFO Low Pass","Phaser","Feedback Synth","ResoSynth",
+"1 + 3/4","1 +2/3","1 + PHI","3/4 + 2/3","3/4 + 1/2","1/2 + PHI","1 + 1/2 PONG","1 + 3/4 PONG","1/2 + PHI PONG","1 + PHI PONG"];
+const BANKS = ["Core Sounds","Signature Sounds","Classic Delays","Modulation Effects","Special Effects","Multi-Tap Rhythms"];
+const TAPS = ["1","3/4","2/3","1/2","PHI"];
+const FILTER_CYCLE = [["lp",false],["tape",false],["comb",false],["off",true],["lp",true],["tape",true],["comb",true],["off",false]];
+const FILTER_CC = {off:3,lp:4,tape:5,comb:6};
+const LFO_NAMES = ["TRI","SQR","RAMP","RAND"];
+const EXP_CYCLE = ["none","R","T","M","S","D"];
+const EXP_KNOB = {R:"repeats",T:"time",M:"mix",S:"speed",D:"depth"};
+const IO_CYCLE = ["trails","listen","normal"];
+const IO_CC = {normal:3,trails:4,listen:5};
+const RANGES = ["short","med","long"];
+const RANGE_MS = {short:[10,100],med:[100,1000],long:[1000,10000]};
+const SYNC_RATIOS = ["1:8","1:7","1:6","1:5","1:4","1:3","1:2","1:1","2:1","3:1","4:1","5:1","6:1","7:1","8:1"];
+const INTERVALS = ["—","m2","M2","m3","M3","P4","Tritone","P5","m6","M6","m7","M7","Octave"];
+const DEFAULT_PATCH = {repeats:45,time:64,mix:70,speed:40,depth:0,range:"med",delayOff:false,
+  filter:"off",sweep:false,crush:false,cutoffDefault:127,cutoffLP:51,cutoffTape:25,
+  tap1:"1",tap2:null,tap2Vol:127,pitch1:0,pitch2:0,io:"trails",dryKill:false,reverse:false,duck:false,
+  lfo:0,lfoSync:false,exp:"none",env:false,pong:false,halo:false};
+const STORE_KEY="e2editor.library.v1", SET_KEY="e2editor.settings.v1";
+
+/* ================== state ================== */
+const clone = o => JSON.parse(JSON.stringify(o));
+let lib = loadLib();
+let settings = Object.assign({out:"",inp:"",ch:0,pace:8,autoSend:true,clkIn:false,clkOut:false,clkCopy:false,usbKnobMax:255,usbPoll:true}, safeJSON(localStorage.getItem(SET_KEY)) || {});
+let S = clone(DEFAULT_PATCH);      // editor patch
+let name = "Init";
+let current = 0;                   // slot loaded in editor / pedal
+let selected = 0;                  // slot highlighted in list
+let queued = 0;                    // slot shown on encoder display
+let engaged = true;
+
+function safeJSON(s){try{return JSON.parse(s)}catch{return null}}
+function loadLib(){
+  const l = safeJSON(localStorage.getItem(STORE_KEY));
+  if (l && Array.isArray(l.slots) && l.slots.length===60) return l;
+  return {slots: FACTORY.map(n=>({name:n,patch:null}))};
+}
+function saveLib(){ try{localStorage.setItem(STORE_KEY,JSON.stringify(lib))}catch(e){toast("Couldn't save library: "+e.message)} }
+function saveSettings(){ try{localStorage.setItem(SET_KEY,JSON.stringify(settings))}catch{} }
+function normPatch(p){ const o = Object.assign(clone(DEFAULT_PATCH), p||{});
+  for (const k of ["repeats","time","mix","speed","depth","cutoffDefault","cutoffLP","cutoffTape","tap2Vol"]) o[k]=Math.max(0,Math.min(127,Math.round(+o[k]||0)));
+  o.pitch1=Math.max(-12,Math.min(12,Math.round(+o.pitch1||0))); o.pitch2=Math.max(-12,Math.min(12,Math.round(+o.pitch2||0)));
+  if(!RANGES.includes(o.range)) o.range="med"; if(!(o.filter in FILTER_CC)) o.filter="off"; if(!TAPS.includes(o.tap1)) o.tap1="1";
+  if(o.tap2!==null && (!TAPS.includes(o.tap2)||o.tap2===o.tap1)) o.tap2=null; if(!IO_CYCLE.includes(o.io)) o.io="normal";
+  if(!EXP_CYCLE.includes(o.exp)) o.exp="none"; o.lfo=Math.max(0,Math.min(7,o.lfo|0)); return o; }
+
+/* ================== MIDI ================== */
+let midi=null, out=null, inp=null; const q=[]; let qBusy=false;
+const midiDot=document.getElementById("midiDot"), midiStatus=document.getElementById("midiStatus");
+async function initMidi(){
+  if(!navigator.requestMIDIAccess){ midiStatus.textContent="Web MIDI not available — offline editing only"; return; }
+  try{ midi = await navigator.requestMIDIAccess({sysex:false}); midi.onstatechange = refreshPorts; refreshPorts(); }
+  catch(e){ midiStatus.textContent="MIDI permission denied — offline editing only"; }
+}
+function refreshPorts(){
+  const os=document.getElementById("outSel"), is=document.getElementById("inSel");
+  const fill=(sel,ports,keep,none)=>{ sel.innerHTML=`<option value="">${none}</option>`; for(const p of ports.values()) sel.add(new Option(p.name,p.id)); if([...sel.options].some(o=>o.value===keep)) sel.value=keep; };
+  fill(os, midi.outputs, settings.out, "— Virtual E2 (offline) —");
+  fill(is, midi.inputs, settings.inp, "— none —");
+  // auto-pick something that looks like the pedal
+  if(!os.value){ for(const o of os.options){ if(/echol|pigtronix|\bE2\b/i.test(o.text)){ os.value=o.value; break; } } }
+  setOut(os.value); setIn(is.value);
+}
+function setOut(id){
+  out = id && midi ? midi.outputs.get(id) : null; settings.out=id||""; saveSettings();
+  midiDot.className="dot"+(out?" ok":""); midiStatus.textContent = out ? "Connected: "+out.name : "Virtual E2 — not sending";
+  updateWriteButtons();
+}
+function setIn(id){
+  if(inp) inp.onmidimessage=null; inp = id && midi ? midi.inputs.get(id) : null; settings.inp=id||""; saveSettings();
+  if(inp) inp.onmidimessage = onMidiIn;
+}
+function onMidiIn(e){
+  const [st,a,b]=e.data; if(st===0xF8||st===0xFE) { flashMidi(); return; }
+  if((st&0xF0)===0xB0 && (st&0x0F)===settings.ch){
+    const map={12:"repeats",13:"time",14:"mix",15:"speed",16:"depth"};
+    if(map[a]){ S[map[a]]=b; render(); markDirty(); logLine(`IN  CC ${a} = ${b}`); }
+  }
+}
+function tx(bytes,label){ q.push([bytes,label]); pump(); }
+function pump(){
+  if(qBusy) return; qBusy=true;
+  const step=()=>{ const m=q.shift(); if(!m){ qBusy=false; midiDot.className="dot"+(out?" ok":""); return; }
+    if(out){ try{ out.send(m[0]); }catch(e){ logLine("ERR "+e.message); } midiDot.className="dot tx"; }
+    logLine((out?"OUT ":"(virtual) ")+fmt(m[0])+(m[1]?"   "+m[1]:""));
+    setTimeout(step, Math.max(0,settings.pace)); };
+  step();
+}
+function fmt(b){ const t=b[0]&0xF0; if(t===0xB0) return `CC ${String(b[1]).padStart(3)} = ${String(b[2]).padStart(3)}`; if(t===0xC0) return `PC ${b[1]}`; return b.map(x=>x.toString(16)).join(" "); }
+const cc=(n,v,label)=>tx([0xB0|settings.ch,n&127,v&127],label);
+const sendList=list=>list.forEach(([n,v,l])=>cc(n,v,l));
+function programChange(slot){ const p = slot===0 ? 127 : slot-1; tx([0xC0|settings.ch,p],`Load preset ${pad2(slot)}`); }
+const pad2=n=>String(n).padStart(2,"0");
+let lastLogs=[]; function logLine(s){ lastLogs.push(s); if(lastLogs.length>200) lastLogs.shift(); const el=document.getElementById("log"); el.textContent=lastLogs.join("\n"); el.scrollTop=el.scrollHeight; }
+function flashMidi(){ const l=document.getElementById("midiLed"); l.classList.add("on"); clearTimeout(flashMidi.t); flashMidi.t=setTimeout(()=>l.classList.remove("on"),120); }
+
+/* coalesced knob/slider sends */
+const pendingCC=new Map(); let ccRaf=0;
+function ccSoon(n,v,l){ pendingCC.set(n,[v,l]); if(!ccRaf) ccRaf=requestAnimationFrame(()=>{ ccRaf=0; for(const [k,[vv,ll]] of pendingCC) cc(k,vv,ll); pendingCC.clear(); }); }
+
+/* ================== patch -> MIDI ================== */
+// Tap pitch CC 77/78 = 15 + semitones (3 = −12 … 27 = +12; 15 = no jump, which the pedal ignores).
+// Measured with the mapper sweep on fw 107 (2026-11-17); the old formula (16+p up, 3−p down) was off by one and reversed downward.
+const pitchVal = p => 15+Math.max(-12,Math.min(12,p));
+// CC 74 cutoff: the pedal stores 4×CC − 128 as a signed byte, so CC 64–127 wrap back to the bottom.
+// The editor's 0–127 maps onto CC 0–63 (mapper sweep, 2026-11-17).
+const cutoffCC = v => Math.max(0,Math.min(127,v))>>1;
+const cutoffFor = s => s.filter==="lp"?s.cutoffLP : s.filter==="tape"?s.cutoffTape : s.cutoffDefault;
+const M = {
+  range: s=>[[17,3+RANGES.indexOf(s.range),"Time range: "+s.range]],
+  sfx:   s=>[[18,3+(s.pong?1:0)+(s.halo?2:0),"SFX: "+(s.pong&&s.halo?"pong+halo":s.pong?"pong":s.halo?"halo":"off")]],
+  taps:  s=>[[19,4+TAPS.indexOf(s.tap1),"Tap 1: "+s.tap1],[19,s.tap2?10+TAPS.indexOf(s.tap2):9,"Tap 2: "+(s.tap2||"off")]],
+  filter:s=>[[20,FILTER_CC[s.filter],"Filter: "+s.filter],[20,s.sweep?8:7,"Sweep: "+(s.sweep?"on":"off")],[20,s.crush?10:9,"Crush: "+(s.crush?"on":"off")],[74,cutoffCC(cutoffFor(s)),"Cutoff (active filter)"]],
+  io:    s=>[[21,IO_CC[s.io],"Delay line I/O: "+s.io]],
+  dry:   s=>[[21,s.dryKill?7:6,"Dry kill: "+(s.dryKill?"on":"off")]],
+  dsp:   s=>[[22,3+(s.reverse?1:0)+(s.duck?2:0),"Reverse/Duck"]],
+  exp:   s=>[[23,3+EXP_CYCLE.indexOf(s.exp),"EXP target: "+s.exp]],
+  env:   s=>[[23,s.env?9:10,"ENV→EXP: "+(s.env?"on":"off")]],
+  lfo:   s=>[[24,3+s.lfo,"LFO: "+(s.lfo>3?"super ":"")+LFO_NAMES[s.lfo%4]]],
+  knobs: s=>[[12,s.repeats,"Repeats"],[13,s.time,"Time"],[14,s.mix,"Mix"],[15,s.speed,"Speed"],[16,s.depth,"Depth"]],
+  extra: s=>[[76,s.tap2Vol,"2nd tap volume"],[77,pitchVal(s.pitch1),"Tap 1 pitch"],[78,pitchVal(s.pitch2),"Tap 2 pitch"]],
+};
+function fullPatch(s){
+  const L=[...M.range(s),...M.sfx(s),...M.taps(s),...M.io(s),...M.dry(s),...M.dsp(s),...M.exp(s),...M.env(s),...M.lfo(s)];
+  // visit each filter so all three stored cutoffs get written, then land on the real filter
+  for(const [f,k] of [["off","cutoffDefault"],["lp","cutoffLP"],["tape","cutoffTape"]]) L.push([20,FILTER_CC[f],"(select "+f+" for cutoff)"],[74,cutoffCC(s[k]),"Cutoff "+f]);
+  L.push(...M.filter(s),...M.knobs(s),...M.extra(s));
+  return L;
+}
+function sendAll(){ sendList(fullPatch(S)); }
+
+/* ================== UI helpers ================== */
+const $=id=>document.getElementById(id);
+function h(tag,attrs={},...kids){ const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)){ if(k==="class") e.className=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else e.setAttribute(k,v);} for(const c of kids) e.append(c); return e; }
+const svgNS="http://www.w3.org/2000/svg";
+function sv(tag,attrs={}){ const e=document.createElementNS(svgNS,tag); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); return e; }
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("show"),2200); }
+const renderers=[]; function render(){ renderers.forEach(f=>f()); }
+function commit(msgs){ if(msgs&&msgs.length) sendList(msgs); usbStateSoon(); render(); markDirty(); }
+
+/* ---- knobs ---- */
+function polar(cx,cy,r,deg){ const a=(deg-90)*Math.PI/180; return [cx+r*Math.cos(a),cy+r*Math.sin(a)]; }
+function arc(cx,cy,r,a0,a1){ const [x0,y0]=polar(cx,cy,r,a0),[x1,y1]=polar(cx,cy,r,a1); return `M${x0} ${y0} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}`; }
+function makeKnob(key,label,ccn,fmtVal,size=74){
+  const c=size/2, r=c-6;
+  const svg=sv("svg",{width:size,height:size,viewBox:`0 0 ${size} ${size}`});
+  svg.append(sv("path",{d:arc(c,c,r,-135,135),stroke:"#0b0b0c","stroke-width":4,fill:"none","stroke-linecap":"round"}));
+  const val=sv("path",{stroke:"var(--blue)","stroke-width":4,fill:"none","stroke-linecap":"round"}); svg.append(val);
+  const grad=`g${key}`; const defs=sv("defs"); const rg=sv("radialGradient",{id:grad,cx:"40%",cy:"35%",r:"70%"});
+  rg.append(sv("stop",{offset:"0%","stop-color":"#5a5d63"}),sv("stop",{offset:"70%","stop-color":"#1c1d20"}),sv("stop",{offset:"100%","stop-color":"#0e0e10"}));
+  defs.append(rg); svg.append(defs);
+  svg.append(sv("circle",{cx:c,cy:c,r:r-6,fill:`url(#${grad})`,stroke:"#000","stroke-width":1}));
+  const ptr=sv("line",{x1:c,y1:c-(r-9),x2:c,y2:c-(r-20),stroke:"#f2f2ee","stroke-width":3,"stroke-linecap":"round"}); svg.append(ptr);
+  const vEl=h("div",{class:"val"});
+  const wrap=h("div",{class:"knob"},h("div",{class:"lbl"},label),svg,vEl);
+  const set=v=>{ v=Math.max(0,Math.min(127,Math.round(v))); if(v===S[key]) return; S[key]=v; if(key==="time"&&timeSync(v)) return; if(key==="time") usb.timeKnobMoved=true; ccSoon(ccn,v,label); usbStateSoon(); render(); markDirty(); };
+  let drag=null;
+  svg.addEventListener("pointerdown",e=>{ svg.setPointerCapture(e.pointerId); drag={y:e.clientY,v:S[key]}; });
+  svg.addEventListener("pointermove",e=>{ if(!drag) return; const k=e.shiftKey?0.15:0.6; set(drag.v+(drag.y-e.clientY)*k); });
+  svg.addEventListener("pointerup",()=>drag=null);
+  svg.addEventListener("wheel",e=>{ e.preventDefault(); if(key==="time"&&timeSyncStep(e.deltaY<0?1:-1)) return; set(S[key]+(e.deltaY<0?1:-1)*(e.shiftKey?1:3)); },{passive:false});
+  svg.addEventListener("dblclick",()=>{ const v=prompt(label+" (0–127)",S[key]); if(v!==null&&v!=="") set(+v); });
+  renderers.push(()=>{ const v=S[key], a=-135+v/127*270; ptr.setAttribute("transform",`rotate(${a} ${c} ${c})`);
+    val.setAttribute("d", v>0?arc(c,c,r,-135,a):""); vEl.textContent=fmtVal?fmtVal(v):v;
+    wrap.classList.toggle("exp-primary", EXP_KNOB[S.exp]===key); });
+  return wrap;
+}
+function timeLabel(v){ if(usb.port&&usb.live){ const ms=usbTempoMs(usb.live); return ms>=1000?(ms/1000).toFixed(2)+" s":ms+" ms"; } const [lo,hi]=RANGE_MS[S.range]; const ms=lo*Math.pow(hi/lo,v/127); if(S.delayOff) return "delay off"; return ms>=1000?"≈"+(ms/1000).toFixed(2)+" s":"≈"+Math.round(ms)+" ms"; }
+function speedLabel(v){ return S.lfoSync ? "sync "+SYNC_RATIOS[Math.round(v/127*14)] : v; }
+
+/* ---- touch switches ---- */
+function makeSwitch(def){
+  const ledsEl=h("div",{class:"leds"}); const ledEls=[];
+  for(const L of def.leds){ const el=h("span",{class:"led"+(L.rel?" rel":""),title:L.tip||""},h("i"),L.label);
+    el.addEventListener("click",()=>commit(L.click())); ledEls.push([el,L]); ledsEl.append(el); }
+  const longEl=h("span",{class:"led"+(def.long.rel?" rel":""),title:"Hold the switch, or click here"},h("i"),def.long.label);
+  longEl.addEventListener("click",()=>commit(def.long.act()));
+  const pad=h("button",{class:"pad",title:"Click = short press, hold = long press ("+def.long.label+")"});
+  let t=null, fired=false;
+  pad.addEventListener("pointerdown",e=>{ pad.setPointerCapture(e.pointerId); pad.classList.add("down"); fired=false; t=setTimeout(()=>{ fired=true; commit(def.long.act()); },550); });
+  const up=()=>{ pad.classList.remove("down"); if(t){ clearTimeout(t); t=null; if(!fired) commit(def.short()); } };
+  pad.addEventListener("pointerup",up); pad.addEventListener("pointercancel",()=>{clearTimeout(t);t=null;pad.classList.remove("down")});
+  const el=h("div",{class:"ts"},h("div",{class:"title"},def.title,...(def.mode?[def.mode]:[])),ledsEl,h("div",{class:"padrow"},pad,h("span",{class:"longcap"},"HOLD:"),longEl));
+  renderers.push(()=>{ for(const [e,L] of ledEls){ const st=L.on(); e.classList.toggle("on",!!st); e.classList.toggle("amber",st==="amber"); e.classList.toggle("dim",st==="dim"); }
+    longEl.classList.toggle("on",!!def.long.on()); });
+  return el;
+}
+/* multi-taps: the 1ST / 2ND selector chooses which tap the LEDs (and a short press) change */
+let tapEdit=1;
+const tapModeEl=h("span",{class:"tapmode",title:"Which tap the lights set"});
+for(const n of [1,2]) tapModeEl.append(h("button",{"data-n":n,onclick:e=>{ e.stopPropagation(); setTapEdit(n); }},n===1?"1ST":"2ND"));
+function setTapEdit(n){ tapEdit=n; for(const b of tapModeEl.children) b.classList.toggle("on",+b.dataset.n===n); }
+setTapEdit(1);
+function tapClick(t){
+  if(tapEdit===1){
+    if(t===S.tap2) S.tap2=S.tap1;          // picking the second tap's value as first: swap them
+    S.tap1=t;
+  } else {
+    if(t===S.tap1) { toast("That's the first tap. Pick another, or switch to 1ST"); return null; }
+    S.tap2 = S.tap2===t ? null : t;        // clicking the lit second tap clears it
+  }
+  return M.taps(S);
+}
+const nextIn=(arr,v)=>arr[(arr.indexOf(v)+1)%arr.length];
+const SWITCHES=[
+  { title:"FILTERS",
+    leds:[...["lp","tape","comb"].map(f=>({label:f.toUpperCase(),on:()=>S.filter===f,click:()=>{S.filter=S.filter===f?"off":f;return M.filter(S)}})),
+          {label:"SWEEP",on:()=>S.sweep,click:()=>{S.sweep=!S.sweep;return M.filter(S)}}],
+    short:()=>{ let i=FILTER_CYCLE.findIndex(([f,sw])=>f===S.filter&&sw===S.sweep); [S.filter,S.sweep]=FILTER_CYCLE[(i+1)%FILTER_CYCLE.length]; return M.filter(S); },
+    long:{label:"CRUSH",on:()=>S.crush,act:()=>{S.crush=!S.crush;return [[20,S.crush?10:9,"Crush"]]}} },
+  { title:"MULTI-TAPS", mode:tapModeEl,
+    leds:TAPS.map(t=>({label:t,on:()=>S.tap1===t?true:S.tap2===t?"amber":false,
+      tip:"Blue = first tap, amber = second tap. Clicks set the tap chosen with 1ST / 2ND.",
+      click:()=>tapClick(t)})),
+    short:()=>{ if(tapEdit===2&&S.tap2){ const rest=TAPS.filter(t=>t!==S.tap1); S.tap2=nextIn(rest,S.tap2); }
+      else { S.tap1=nextIn(TAPS.filter(t=>t!==S.tap2),S.tap1); } return M.taps(S); },
+    long:{label:"2ND TAP",on:()=>!!S.tap2,act:()=>{ S.tap2 = S.tap2?null:nextIn(TAPS,S.tap1); setTapEdit(S.tap2?2:1); return M.taps(S); }} },
+  { title:"DELAY LINE I/O",
+    leds:[{label:"TRAILS",on:()=>S.io==="trails",click:()=>{S.io=S.io==="trails"?"normal":"trails";return M.io(S)}},
+          {label:"LISTEN",on:()=>S.io==="listen",click:()=>{S.io=S.io==="listen"?"normal":"listen";return M.io(S)}}],
+    short:()=>{ S.io=nextIn(IO_CYCLE,S.io); return M.io(S); },
+    long:{label:"DRY KILL",on:()=>S.dryKill,act:()=>{S.dryKill=!S.dryKill;return M.dry(S)}} },
+  { title:"SPECIAL FUNCTIONS",
+    leds:[{label:"REVERSE",on:()=>S.reverse,click:()=>{S.reverse=!S.reverse;return M.dsp(S)}}],
+    short:()=>{ S.reverse=!S.reverse; return M.dsp(S); },
+    long:{label:"DUCK",on:()=>S.duck,act:()=>{S.duck=!S.duck;return M.dsp(S)}} },
+  { title:"LFO WAVEFORMS",
+    leds:[...LFO_NAMES.map((n,i)=>({label:n,on:()=>S.lfo%4===i,click:()=>{S.lfo=(S.lfo>3?4:0)+i;return M.lfo(S)}})),
+          {label:"SUPER",on:()=>S.lfo>3,click:()=>{S.lfo=(S.lfo+4)%8;return M.lfo(S)}}],
+    short:()=>{ S.lfo=(S.lfo+1)%8; return M.lfo(S); },
+    long:{label:"SYNC",rel:true,on:()=>S.lfoSync,act:()=>{S.lfoSync=!S.lfoSync;return [[24,2,"LFO Sync toggle (long press)"]]}} },
+  { title:"EXPRESSION",
+    leds:["R","T","M","S","D"].map(k=>({label:k,tip:{R:"Repeats",T:"Time",M:"Mix",S:"Speed",D:"Depth"}[k],on:()=>S.exp===k,click:()=>{S.exp=S.exp===k?"none":k;return M.exp(S)}})),
+    short:()=>{ S.exp=nextIn(EXP_CYCLE,S.exp); return M.exp(S); },
+    long:{label:"ENV",on:()=>S.env,act:()=>{S.env=!S.env;return M.env(S)}} },
+  { title:"DELAY TIME",
+    leds:RANGES.map(r=>({label:r==="med"?"MED":r.toUpperCase(),on:()=>S.range===r&&!S.delayOff,click:()=>{S.range=r;return M.range(S)}})),
+    short:()=>{ S.range=nextIn(RANGES,S.range); return M.range(S); },
+    long:{label:"OFF",rel:true,on:()=>S.delayOff,act:()=>{S.delayOff=!S.delayOff;return [[17,2,"Delay line on/off toggle (long press)"]]}} },
+  { title:"SPECIAL FX",
+    leds:[{label:"PONG",on:()=>S.pong,click:()=>{S.pong=!S.pong;return M.sfx(S)}}],
+    short:()=>{ S.pong=!S.pong; return M.sfx(S); },
+    long:{label:"HALO",on:()=>S.halo,act:()=>{S.halo=!S.halo;return M.sfx(S)}} },
+];
+
+/* ---- 7-segment display ---- */
+const SEGS={a:"M10 4 L36 4 L32 9 L14 9Z",b:"M37 5 L37 34 L33 31 L33 10Z",c:"M37 38 L37 67 L33 62 L33 41Z",d:"M10 68 L36 68 L32 63 L14 63Z",
+  e:"M9 38 L9 67 L13 62 L13 41Z",f:"M9 5 L9 34 L13 31 L13 10Z",g:"M11 36 L15 33 L31 33 L35 36 L31 39 L15 39Z"};
+const DIG={0:"abcdef",1:"bc",2:"abged",3:"abgcd",4:"fgbc",5:"afgcd",6:"afgedc",7:"abc",8:"abcdefg",9:"abcdfg"};
+const segEls={}; const segSvg=$("seg"); let dpEl;
+for(const [k,d] of Object.entries(SEGS)){ segEls[k]=sv("path",{d}); segSvg.append(segEls[k]); }
+dpEl=sv("circle",{cx:42,cy:67,r:3}); segSvg.append(dpEl);
+const bankbar=$("bankbar"); for(let i=0;i<5;i++) bankbar.append(h("i"));
+
+/* ================== build pedal ================== */
+const knobRow=$("knobs");
+knobRow.append(makeKnob("repeats","REPEATS",12), makeKnob("time","TIME",13,timeLabel), makeKnob("mix","MIX",14),
+  makeKnob("speed","SPEED",15,speedLabel), makeKnob("depth","DEPTH",16));
+const swGrid=$("switches"); SWITCHES.forEach(d=>swGrid.append(makeSwitch(d)));
+
+// preset encoder
+(function(){
+  const size=64,c=32,r=26; const svg=sv("svg",{width:size,height:size,viewBox:"0 0 64 64",style:"cursor:pointer;touch-action:none"});
+  for(let i=0;i<24;i++){ const [x0,y0]=polar(c,c,r,i*15),[x1,y1]=polar(c,c,r-4,i*15); svg.append(sv("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:"#0c0c0d","stroke-width":2})); }
+  svg.append(sv("circle",{cx:c,cy:c,r:r-3,fill:"url(#grepeats)",stroke:"#000"}));
+  const ptr=sv("circle",{cx:c,cy:c-r+10,r:2.5,fill:"#eee"}); svg.append(ptr);
+  const enc=$("enc"); enc.append(h("div",{class:"lbl"},"PRESET"),svg,h("div",{class:"hint"},"turn · click load · hold save"));
+  let down=null,timer=null,longDone=false;
+  const turn=d=>{ queued=Math.max(0,Math.min(59,queued+d)); renderDisplay(); };
+  svg.addEventListener("wheel",e=>{e.preventDefault(); turn(e.deltaY<0?1:-1);},{passive:false});
+  svg.addEventListener("pointerdown",e=>{ svg.setPointerCapture(e.pointerId); down={y:e.clientY,q:queued,moved:false}; longDone=false;
+    timer=setTimeout(()=>{ if(!down.moved){ longDone=true; storeTo(queued); } },900); });
+  svg.addEventListener("pointermove",e=>{ if(!down) return; const d=Math.round((down.y-e.clientY)/12); if(d){ down.moved=true; clearTimeout(timer);} queued=Math.max(0,Math.min(59,down.q+d)); renderDisplay(); });
+  svg.addEventListener("pointerup",()=>{ clearTimeout(timer); if(down&&!down.moved&&!longDone) loadSlot(queued,true); down=null; });
+  renderers.push(()=>ptr.setAttribute("transform",`rotate(${queued*36} ${c} ${c})`));
+})();
+
+function renderDisplay(){
+  const digit=queued%10, bank=Math.floor(queued/10), on=new Set(DIG[digit]);
+  for(const [k,e] of Object.entries(segEls)) e.setAttribute("fill", on.has(k)?"#5dff6a":"#0f2412");
+  const filled=!!lib.slots[queued].patch, dirtyNow=queued===current&&isDirty();
+  dpEl.setAttribute("fill", (filled||dirtyNow)?"#5dff6a":"#0f2412");
+  dpEl.classList.toggle("blink", dirtyNow);
+  segSvg.classList.toggle("blink", queued!==current);
+  [...bankbar.children].forEach((b,i)=>b.classList.toggle("on", i<bank));
+  segSvg.style.filter="drop-shadow(0 0 4px rgba(93,255,106,.6))";
+}
+renderers.push(renderDisplay);
+
+/* footswitches */
+let tapTimes=[];
+$("tapBtn").addEventListener("click",()=>{ cc(25,1,"Tap tempo"); const l=$("tapLed"); l.classList.add("on"); setTimeout(()=>l.classList.remove("on"),90);
+  const now=performance.now(); tapTimes=tapTimes.filter(t=>now-t<4000); tapTimes.push(now);
+  if(tapTimes.length>=2){ const ms=(tapTimes.at(-1)-tapTimes[0])/(tapTimes.length-1);
+    beatMs=ms; settings.beatMs=ms; saveSettings(); applyNote(true,true); } });
+
+/* note value: the delay is the tapped (or typed) quarter-note beat times the chosen note value */
+const NOTE_VALUES=[["1/2",2],["1/4.",1.5],["1/4",1],["1/4T",2/3],["1/8.",0.75],["1/8",0.5],["1/8T",1/3],["1/16",0.25]];
+const NOTE_TITLES={"1/2":"half note","1/4.":"dotted quarter","1/4":"quarter note","1/4T":"quarter-note triplet","1/8.":"dotted eighth","1/8":"eighth note","1/8T":"eighth-note triplet","1/16":"sixteenth note"};
+let beatMs=+settings.beatMs||0;
+const noteFactor=()=>(NOTE_VALUES.find(([n])=>n===settings.noteDiv)||NOTE_VALUES[2])[1];
+const fmtMs=ms=>ms>=1000?(ms/1000).toFixed(2)+" s":Math.round(ms)+" ms";
+function applyNote(announce,fromTap){
+  if(!beatMs){ if(announce) toast("Tap a tempo or type a BPM first"); renderNote(); return; }
+  const ms=Math.round(beatMs*noteFactor()), bpm=(60000/beatMs).toFixed(1);
+  let how;
+  if(usb.port&&usb.live){ usbSetTempo(ms); S.time=knobFromMs(ms); how="sent to pedal"; }
+  else {
+    // MIDI only: the pedal sets its own tempo from the CC 25 taps, so set the TIME knob (CC 13)
+    // to the nearest value for this delay. Approximate, and limited to the current delay range.
+    const [lo,hi]=RANGE_MS[S.range]; const v=Math.max(0,Math.min(127,Math.round(127*Math.log(ms/lo)/Math.log(hi/lo))));
+    // A tapped quarter note is already exact on the pedal (CC 25), so leave TIME alone then.
+    if(fromTap&&noteFactor()===1){ how=out?"tapped over MIDI":"connect USB or MIDI to send"; }
+    else if(S.time=v, out){ ccSoon(13,v,"TIME"); how="TIME knob sent over MIDI"+(ms<lo||ms>hi?" (outside the "+S.range+" range)":""); }
+    else how="connect USB or MIDI to send";
+  }
+  markDirty(); render(); renderNote();
+  if(announce) toast(`${bpm} BPM · ${settings.noteDiv||"1/4"} = ${fmtMs(ms)} — ${how}`);
+}
+function renderNote(){
+  const cur=settings.noteDiv||"1/4";
+  for(const b of $("noteBtns").children) b.classList.toggle("on",b.dataset.n===cur);
+  if(document.activeElement!==$("bpmIn")) $("bpmIn").value=beatMs?(60000/beatMs).toFixed(1):"";
+  $("syncBtn").classList.toggle("on",!!settings.sync);
+  $("noteMs").textContent=beatMs?"· "+fmtMs(beatMs*noteFactor()):"";
+}
+for(const [n] of NOTE_VALUES) $("noteBtns").append(h("button",{"data-n":n,title:NOTE_TITLES[n],onclick:()=>{ settings.noteDiv=n; saveSettings(); applyNote(true); }},n));
+$("bpmIn").addEventListener("change",e=>{ const bpm=+e.target.value; if(!(bpm>=20&&bpm<=400)) { renderNote(); return; }
+  beatMs=60000/bpm; settings.beatMs=beatMs; saveSettings(); applyNote(true); });
+renderNote();
+// SYNC: while on (and a tempo is known) the TIME knob snaps to the nearest note value
+const knobToMs=v=>{ if(usb.port&&usb.live) return msFromKnob(v); const [lo,hi]=RANGE_MS[S.range]; return lo*Math.pow(hi/lo,v/127); };
+function setNote(n){ const changed=n!==(settings.noteDiv||"1/4"); settings.noteDiv=n; saveSettings(); applyNote(changed); }
+function timeSync(v){
+  if(!settings.sync||!beatMs) return false;
+  const ms=knobToMs(v); let best=NOTE_VALUES[0][0], d=Infinity;
+  for(const [n,f] of NOTE_VALUES){ const e=Math.abs(Math.log(ms/(beatMs*f))); if(e<d){ d=e; best=n; } }
+  if(best!==(settings.noteDiv||"1/4")) setNote(best);
+  return true;
+}
+function timeSyncStep(dir){   // mouse wheel: one note value per notch (up = longer)
+  if(!settings.sync||!beatMs) return false;
+  const i=NOTE_VALUES.findIndex(([n])=>n===(settings.noteDiv||"1/4"));
+  const j=Math.max(0,Math.min(NOTE_VALUES.length-1,(i<0?2:i)-dir));
+  if(j!==i) setNote(NOTE_VALUES[j][0]);
+  return true;
+}
+$("syncBtn").onclick=()=>{ settings.sync=!settings.sync; saveSettings(); renderNote();
+  if(settings.sync&&beatMs) applyNote(true); else toast(settings.sync?"SYNC on — tap a tempo or type a BPM":"SYNC off — TIME knob is free"); };
+$("engBtn").addEventListener("click",()=>{ engaged=!engaged; if(out) cc(27,engaged?3:4,engaged?"Engage":"Bypass"); usbSetEngage(engaged); renderEng(); });
+function renderEng(){ $("engLed").classList.toggle("on",engaged); }
+
+/* ================== advanced panel ================== */
+function bindRange(id,key,ccFn,labelId){
+  const el=$(id); el.addEventListener("input",()=>{ S[key]=+el.value; const m=ccFn&&ccFn(); if(m) ccSoon(...m); usbStateSoon(); render(); markDirty(); });
+  renderers.push(()=>{ el.value=S[key]; if(labelId) $(labelId).textContent=S[key]; });
+}
+const activeCut=k=>({cutoffDefault:"off",cutoffLP:"lp",cutoffTape:"tape"})[k];
+for(const [id,key,lid] of [["cutD","cutoffDefault","vCutD"],["cutL","cutoffLP","vCutL"],["cutT","cutoffTape","vCutT"]])
+  bindRange(id,key,()=>{ const f=activeCut(key); return (S.filter===f || (f==="off"&&S.filter==="comb")) ? [74,cutoffCC(S[key]),"Cutoff "+f] : null; },lid);
+bindRange("t2vol","tap2Vol",()=>[76,S.tap2Vol,"2nd tap volume"],"vT2");
+for(const [id,key,ccn] of [["pit1","pitch1",77],["pit2","pitch2",78]]){
+  const el=$(id); for(let p=12;p>=-12;p--) el.add(new Option(p===0?"— (default, no jump)":(p>0?"↑ ":"↓ ")+INTERVALS[Math.abs(p)],p));
+  el.addEventListener("change",()=>{ S[key]=+el.value; cc(ccn,pitchVal(S[key]),"Tap pitch"); usbStateSoon(); render(); markDirty(); });
+  renderers.push(()=>el.value=S[key]);
+}
+$("expSim").addEventListener("input",e=>{ $("vExp").textContent=e.target.value; ccSoon(4,+e.target.value,"Expression"); });
+$("vExp").textContent="0";
+$("bJump").onclick=()=>cc(29,1,"Jump / preset 1-2");
+$("bFreeze").onclick=()=>cc(30,1,"Freeze / preset 3-4");
+$("bLoop").onclick=()=>cc(31,1,"Loop open/close");
+for(const [id,key,ccn,lbl] of [["gClkIn","clkIn",79,"MIDI clock in"],["gClkOut","clkOut",80,"MIDI clock out"],["gClkCopy","clkCopy",81,"Copy MIDI clock"]]){
+  const el=$(id); el.checked=settings[key]; el.addEventListener("change",()=>{ settings[key]=el.checked; saveSettings(); cc(ccn,el.checked?1:0,lbl); });
+}
+
+/* ================== library ================== */
+function isDirty(){ const p=lib.slots[current].patch; if(!p) return true; return JSON.stringify(normPatch(p))!==JSON.stringify(S) || lib.slots[current].name!==name; }
+function markDirty(){ renderList(); renderDisplay(); }
+function renderList(){
+  const L=$("lib"); L.innerHTML="";
+  for(let b=0;b<6;b++){
+    const sec=h("div",{class:"bank"},h("h4",{},h("span",{},`Bank ${b}`),h("span",{},BANKS[b])));
+    for(let i=b*10;i<b*10+10;i++){
+      const s=lib.slots[i];
+      const row=h("div",{class:"slot"+(i===selected?" sel":"")+(i===current?" cur":"")+(s.patch?"":" empty"),title:s.patch?"Click to load":"Not captured in the library yet: the pedal plays its own stored sound for this slot"},
+        h("span",{class:"n"},pad2(i)),h("span",{class:"nm"},s.name),h("span",{class:"tag"},i===current&&isDirty()&&s.patch?"edited":""),s.raw?h("span",{class:"usb",title:"Raw bytes captured from the pedal over USB"},"USB"):"");
+      row.addEventListener("click",()=>{ selected=i; loadSlot(i,settings.autoSend); });
+      sec.append(row);
+    }
+    L.append(sec);
+  }
+}
+function showBanner(msg){ const b=$("banner"); b.textContent=msg||""; b.classList.toggle("show",!!msg); }
+function loadSlot(i,send){
+  current=queued=selected=i; const s=lib.slots[i];
+  if(s.patch){ S=normPatch(s.patch); name=s.name; showBanner(""); }
+  else if(s.raw){ S=clone(DEFAULT_PATCH); usbStateFromRaw(s.raw); name=s.name; showBanner(`“${s.name}” was read from the pedal over USB. The knobs, multi-taps, filters, halo and reverse/duck are shown; other switch settings are kept as raw bytes and will be written back unchanged.`); }
+  else { name=s.name; showBanner(`“${s.name}” isn't in the editor's library yet. The pedal will play its own stored version; the editor shows the init patch. Edit it here and click Save To to capture your own version.`); }
+  $("pname").value=name;
+  if(send && out){ programChange(i); if(s.patch) sendAll(); }
+  if(send && usb.port){
+    if(s.raw) usbAudition(s.raw);
+    else usbReadSlot(i).then(raw=>{ lib.slots[i].raw=raw; saveLib(); if(current===i) usbAudition(raw); renderList(); })
+      .catch(e=>toast(`Couldn't read preset ${pad2(i)} from the pedal: ${e.message}`));
+  }
+  render(); renderList();
+}
+function storeTo(i){
+  let raw = usb.port && usb.live ? usbComposeLive() : null;  // a MIDI-only save is a new sound, so old raw bytes no longer match
+  if(raw) raw=usbWithEngage(raw,true);  // every stored preset has the engage bit set; never save one "bypassed"
+  lib.slots[i]={name:name||`Preset ${pad2(i)}`,patch:clone(S)}; if(raw) lib.slots[i].raw=raw; saveLib();
+  if(raw){
+    // USB writes the exact bytes the pedal is playing. Don't also replay the MIDI model on top:
+    // switch settings aren't decoded yet, so that would overwrite them with the editor's guesses.
+    // MIDI only sends a Program Change afterwards, so the pedal's display jumps to the saved slot.
+    toast(`Saving to ${pad2(i)} on the pedal…`);
+    usbStoreSlot(i, raw).then(()=>{ if(out) programChange(i); });
+  }
+  else if(out){ programChange(i); sendAll(); cc(28,1,"Preset save"); toast(`Saved to ${pad2(i)} — library and pedal`); }
+  else toast(`Saved to ${pad2(i)} in the library (connect the pedal to write it)`);
+  current=queued=selected=i; showBanner(""); render(); renderList();
+}
+$("pname").addEventListener("input",e=>{ name=e.target.value; markDirty(); });
+
+function pickSlot(title,body,def,cb){
+  const d=$("dlg"); $("dlgTitle").textContent=title; $("dlgBody").textContent=body||"";
+  const sel=$("dlgSel"); sel.innerHTML="";
+  d.onclose=null;
+  for(let i=0;i<60;i++) sel.add(new Option(`${pad2(i)}  ${lib.slots[i].name}${lib.slots[i].patch||lib.slots[i].raw?"":"  (empty)"}`,i));
+  sel.value=def; $("dlgOk").onclick=()=>{ d.close(); cb(+sel.value); }; $("dlgCancel").onclick=()=>d.close(); d.showModal();
+}
+function pickBank(title,def,cb){
+  const d=$("dlg"); $("dlgTitle").textContent=title; $("dlgBody").textContent="";
+  d.onclose=null; const sel=$("dlgSel"); sel.innerHTML=""; for(let b=0;b<6;b++) sel.add(new Option(`Bank ${b} — ${BANKS[b]}`,b));
+  sel.value=def; $("dlgOk").onclick=()=>{ d.close(); cb(+sel.value); }; $("dlgCancel").onclick=()=>d.close(); d.showModal();
+}
+$("bStore").onclick=()=>pickSlot("Save To","Choose the preset slot to overwrite"+(out?" (library + pedal)":" (library only, pedal not connected)")+".",current,storeTo);
+$("bSendAll").onclick=()=>{ if(!out) toast("No MIDI output selected"); sendAll(); };
+$("bRevert").onclick=()=>loadSlot(current,settings.autoSend);
+$("bInit").onclick=()=>{ S=clone(DEFAULT_PATCH); name="Init"; $("pname").value=name; if(out) sendAll(); render(); markDirty(); };
+
+/* files */
+function download(obj,fname){ const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}); const a=h("a",{href:URL.createObjectURL(blob),download:fname}); document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+const safeName=s=>(s||"preset").replace(/[^\w\-+ .]+/g,"_").trim();
+$("bExpP").onclick=()=>download({format:"e2-editor-preset",version:1,name,patch:S},`${safeName(name)}.e2preset.json`);
+$("bExpB").onclick=()=>pickBank("Save Bank to File",Math.floor(current/10),b=>download({format:"e2-editor-bank",version:1,bank:b,slots:lib.slots.slice(b*10,b*10+10)},`E2 Bank ${b} - ${BANKS[b]}.e2bank.json`));
+$("bExpD").onclick=()=>download({format:"e2-editor-deviceset",version:1,slots:lib.slots,globals:{clkIn:settings.clkIn,clkOut:settings.clkOut,clkCopy:settings.clkCopy}},`E2 Device Set.e2set.json`);
+let fileMode=null;
+for(const [id,mode] of [["bImpP","preset"],["bImpB","bank"],["bImpD","set"]]) $(id).onclick=()=>{ fileMode=mode; $("fileIn").value=""; $("fileIn").click(); };
+$("fileIn").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return; const d=safeJSON(await f.text()); if(!d||!d.format){ toast("That isn't an E2 editor file"); return; }
+  if(fileMode==="usb"){ if(d.format!=="echolocate-usb-backup"||!Array.isArray(d.slots)) return toast("Choose an .e2usb backup file"); return usbRestore(d); }
+  const cleanSlot=s=>({name:String(s&&s.name||"Untitled").slice(0,32),patch:s&&s.patch?normPatch(s.patch):null});
+  if(fileMode==="preset"){
+    if(d.format!=="e2-editor-preset") return toast("Choose a .e2preset file");
+    S=normPatch(d.patch); name=String(d.name||"Imported").slice(0,32); $("pname").value=name; if(out) sendAll(); render(); markDirty(); toast(`Loaded “${name}” into the editor. Use Save To to store it.`);
+  } else if(fileMode==="bank"){
+    if(d.format!=="e2-editor-bank"||!Array.isArray(d.slots)) return toast("Choose a .e2bank file");
+    pickBank("Load bank into…",d.bank|0,b=>{ d.slots.slice(0,10).forEach((s,k)=>lib.slots[b*10+k]=cleanSlot(s)); saveLib(); loadSlot(b*10,false); toast(`Bank loaded into bank ${b} (library). Use Write Device Set to send it to the pedal.`); });
+  } else if(fileMode==="set"){
+    if(d.format!=="e2-editor-deviceset"||!Array.isArray(d.slots)||d.slots.length!==60) return toast("Choose a .e2set file");
+    if(!confirm("Replace all 60 library slots with this device set?")) return;
+    lib.slots=d.slots.map(cleanSlot); saveLib(); loadSlot(0,false); toast("Device set loaded into the library");
+  }
+});
+function updateWriteButtons(){ $("bWriteAll").disabled=!out; }
+$("bWriteAll").onclick=()=>{
+  const filled=lib.slots.map((s,i)=>[s,i]).filter(([s])=>s.patch); if(!filled.length) return toast("The library has no captured presets yet");
+  if(!confirm(`Write ${filled.length} preset(s) to the pedal's memory? This overwrites those slots on the E2.`)) return;
+  for(const [s,i] of filled){ programChange(i); sendList(fullPatch(normPatch(s.patch))); cc(28,1,`Save ${pad2(i)} ${s.name}`); }
+  programChange(current); toast("Device set queued to pedal — watch the MIDI monitor");
+};
+
+/* header controls */
+const chSel=$("chSel"); for(let c=0;c<16;c++) chSel.add(new Option(c+1,c)); chSel.value=settings.ch;
+chSel.onchange=()=>{ settings.ch=+chSel.value; saveSettings(); };
+$("pace").value=settings.pace; $("pace").onchange=e=>{ settings.pace=Math.max(0,Math.min(50,+e.target.value||0)); saveSettings(); };
+$("autoSend").checked=settings.autoSend; $("autoSend").onchange=e=>{ settings.autoSend=e.target.checked; saveSettings(); };
+$("outSel").onchange=e=>setOut(e.target.value); $("inSel").onchange=e=>setIn(e.target.value);
+
+/* keyboard: arrows move encoder, Enter loads, Cmd/Ctrl+S save */
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT") return;
+  if((e.metaKey||e.ctrlKey)&&e.key==="s"){ e.preventDefault(); storeTo(current); return; }
+  if(e.key==="ArrowUp"||e.key==="ArrowRight"){ queued=Math.min(59,queued+1); renderDisplay(); render(); }
+  else if(e.key==="ArrowDown"||e.key==="ArrowLeft"){ queued=Math.max(0,queued-1); renderDisplay(); render(); }
+  else if(e.key==="Enter") loadSlot(queued,settings.autoSend);
+  else if(e.key===" "){ e.preventDefault(); $("tapBtn").click(); }
+});
+
+/* ================== USB (serial) ==================
+   Protocol recovered from the original Pigtronix app; see docs/usb-protocol.md.
+   115200 8N1, ASCII lines ending CRLF. Replies come back as [..] groups; the pedal pushes :UP lines. */
+const usb={port:null,reader:null,writer:null,buf:"",waiters:[],busy:Promise.resolve(),
+  info:null,globals:null,live:null,prevLive:null,lastUp:0,lastSent:0,polls:0};
+const usbEnc=new TextEncoder(), usbDec=new TextDecoder();
+const HEX64=/^[0-9A-Fa-f]{64}$/;
+const usbDot=$("usbDot"), usbStatus=$("usbStatus");
+function usbSetStatus(text,cls){ usbStatus.textContent=text; usbDot.className="dot"+(cls?" "+cls:""); }
+function usbLog(s){ logLine("USB "+s); }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function usbConnect(){
+  if(!("serial" in navigator)){ toast("Web Serial isn't available here. Use the Echolocation app, or Chrome/Edge."); return; }
+  let port;
+  try{ port=await navigator.serial.requestPort(); }
+  catch(e){ if(e.name!=="NotFoundError"&&e.name!=="AbortError") toast("USB: "+e.message); else toast("No port chosen"); return; }
+  try{ await port.open({baudRate:115200,dataBits:8,stopBits:1,parity:"none",flowControl:"none",bufferSize:4096}); }
+  catch(e){ toast("Couldn't open that port: "+e.message); return; }
+  try{ await port.setSignals({dataTerminalReady:true,requestToSend:true}); }catch{}
+  usb.port=port; usb.writer=port.writable.getWriter(); usb.buf=""; usb.live=usb.prevLive=null;
+  usbSetStatus("USB: checking…","tx"); $("usbBtn").textContent="Disconnect USB";
+  usbReadLoop(port);
+  await sleep(250);
+  let si=null;
+  for(let attempt=0; attempt<3 && !si; attempt++){ await usbWrite("\r\n"); si=await usbRequest("SI",g=>/^SI\b/.test(g),1500).catch(()=>null); }
+  if(!si){ toast("No answer to SI on that port. Is it the Echolution 2?"); usbSetStatus("USB: no reply"); await usbDisconnect(); return; }
+  usb.info=si.split(/\s+/).slice(1);
+  usbSetStatus("USB: Echolution 2","ok");
+  usbLog("connected, SI → "+si);
+  usb.globals=await usbRequest("RG",g=>/^RG\b/.test(g),1500).then(g=>g.split(/\s+/).slice(1).join(" ")).catch(()=>null);
+  await usbPollLive();
+  usbRenderInfo();
+  const firstTime=!lib.slots.some(s=>s.raw);
+  const {failed}=await usbReadAllSlots();   // the pedal is the source of truth for its own presets
+  toast(failed?`Connected, but ${failed} preset(s) didn't read`:firstTime?"Connected. All 60 presets read from the pedal. Tip: click Back Up Pedal to save a copy to a file.":"Connected. Presets refreshed from the pedal.");
+}
+async function usbDisconnect(){
+  const p=usb.port; usb.port=null;
+  for(const w of usb.waiters.splice(0)) { clearTimeout(w.t); w.reject(new Error("disconnected")); }
+  try{ if(usb.reader) await usb.reader.cancel(); }catch{}
+  try{ if(usb.writer){ usb.writer.releaseLock(); } }catch{}
+  try{ if(p) await p.close(); }catch{}
+  usb.reader=usb.writer=null; usb.live=null;
+  $("usbBtn").textContent="Connect USB"; if(!usbStatus.textContent.includes("no reply")) usbSetStatus("USB off"); usbRenderInfo(); usbRenderLive();
+}
+async function usbReadLoop(port){
+  while(port.readable && usb.port===port){
+    usb.reader=port.readable.getReader();
+    try{
+      for(;;){ const {value,done}=await usb.reader.read(); if(done) break;
+        usb.buf+=usbDec.decode(value,{stream:true});
+        let i; while((i=usb.buf.search(/[\r\n]/))>=0){ const line=usb.buf.slice(0,i).trim(); usb.buf=usb.buf.slice(i+1); if(line) usbLine(line); }
+        if(usb.buf.length>8192) usb.buf=""; }
+    }catch(e){ if(usb.port===port) usbLog("read error: "+e.message); }
+    finally{ try{usb.reader.releaseLock();}catch{} }
+    if(usb.port===port){ toast("USB connection lost"); usbDisconnect(); }
+    break;
+  }
+}
+function usbLine(line){
+  if(line[0]===":"){ usbUpdate(line); return; }
+  const groups=[...line.matchAll(/\[([^\]]*)\]?/g)].map(m=>m[1].trim());
+  if(!groups.length){ usbLog("← "+line); return; }
+  for(const g of groups){
+    const w=usb.waiters.find(w=>w.match(g));
+    if(w){ usb.waiters.splice(usb.waiters.indexOf(w),1); clearTimeout(w.t); w.resolve(g); }
+    const m=/^RP(\d+)\s+([0-9A-Fa-f]{64})/.exec(g);
+    if(m && +m[1]===99) usbSetLive(m[2].toUpperCase());
+    else if(!/^RP99\b/.test(g)) usbLog("← ["+g+"]");
+  }
+}
+function usbUpdate(line){
+  // :UP <64 hex> t2 t3 t4 t5  (t5 = tap tempo period)
+  const t=line.replace(/\]/g,"").slice(1).trim().split(/\s+/);
+  if(t[0]!=="UP"){ usbLog("← "+line); return; }
+  usb.lastUp=Date.now();
+  if(HEX64.test(t[1]||"")) usbSetLive(t[1].toUpperCase());
+  if(t[5]){ const per=parseInt(t[5],10)*1.36533; if(per>0) usb.tempoMs=per; }
+}
+function usbWrite(text){
+  const w=usb.writer; if(!w) return Promise.reject(new Error("not connected"));
+  return w.write(usbEnc.encode(text));
+}
+// Serialise commands so each reply is matched with the request that asked for it.
+function usbRequest(cmd,match,timeout=1500){
+  const run=()=>new Promise((resolve,reject)=>{
+    if(!usb.port) return reject(new Error("not connected"));
+    const w={match,resolve,reject,t:setTimeout(()=>{ usb.waiters.splice(usb.waiters.indexOf(w),1); reject(new Error("timeout: "+cmd)); },timeout)};
+    usb.waiters.push(w);
+    if(!/^RP99$/.test(cmd)) usbLog("→ "+cmd);
+    usbWrite(cmd+"\r\n").catch(e=>{ clearTimeout(w.t); reject(e); });
+  });
+  const p=usb.busy.then(run,run); usb.busy=p.catch(()=>{}); return p;
+}
+function usbSend(cmd,{log=true,gap=40}={}){
+  const run=async()=>{ if(log) usbLog("→ "+(cmd.length>40?cmd.slice(0,40)+"…":cmd)); await usbWrite("\r\n"+cmd+"\r\n"); usb.lastSent=Date.now(); await sleep(gap); };
+  const p=usb.busy.then(run,run); usb.busy=p.catch(()=>{}); return p;
+}
+const usbReadSlot=n=>usbRequest("RP"+n,g=>{ const m=/^RP(\d+)\s+([0-9A-Fa-f]{64})/.exec(g); return !!m && +m[1]===n; },2000)
+  .then(g=>g.split(/\s+/)[1].toUpperCase());
+async function usbPollLive(){ try{ await usbRequest("RP99",g=>/^RP99\s/.test(g),800); usb.polls++; }catch{} }
+
+/* bytes <-> editor */
+// Knob bytes on firmware 107. REPEATS is byte 10: byte 9 is 0 in every stored preset, and writing it
+// changes pitch (fixed 2026-11-15). TIME has no knob byte; the delay is in ms in bytes 25-26.
+const KNOB_BYTES=[["repeats",10],["time",null],["mix",11],["speed",12],["depth",13]];
+const hexBytes=h=>Array.from({length:32},(_,i)=>parseInt(h.substr(i*2,2),16));
+const bytesHex=b=>b.map(x=>(x&255).toString(16).toUpperCase().padStart(2,"0")).join("");
+const knobMax=()=>+settings.usbKnobMax||255;
+// Byte 5 = multi-taps: bits 7-5 first tap, bits 4-2 second tap (0 = none). Codes 1..5 = TAPS[0..4].
+// Decoded from the factory "Multi-Tap Rhythms" presets (e.g. "1 + PHI" = 0x34, "1/2 + PHI" = 0x94).
+const TAPS_BYTE=5;
+// Byte 8 bits 7-5 = special functions: 1 reverse, 2 duck, 3 both (bit 4 = envelope, kept as is).
+// From the factory presets: "tape REVERSE" = 0x20, "hey you... DUCK" = 0x40.
+const SPECIAL_BYTE=8;
+// Byte 6 = filters: bits 7-6 type (0 none, 1 LP, 2 TAPE, 3 COMB), bit 5 CRUSH (long press), bit 4 SWEEP.
+// From the factory presets: "Comb Filter" = 0xC0, "Stereo Tape Sweep" = 0x90, "Pure Crush" = 0x20.
+const FILTER_BYTE=6, FILTER_TYPES=["off","lp","tape","comb"];
+// Byte 4 bit 6 = HALO. Confirmed on hardware: the E2 Filter Pro's FILTER long press toggles it; Halo presets have it set.
+const FX_BYTE=4, HALO_BIT=0x40;
+// Fields below were decoded with the MIDI → USB mapper on fw 107 (2026-11-17): send each MIDI CC, read RP99, diff.
+// Byte 4 bit 5 = PONG (CC 18).
+const PONG_BIT=0x20;
+// Byte 2: bits 7-5 = LFO wave 0-7 (TRI SQR RAMP RAND, then the "super" versions), bit 4 = LFO sync (CC 24).
+const LFO_BYTE=2, LFO_SYNC_BIT=0x10;
+// Byte 3: bits 6-5 = time range (0 short, 1 med, 2 long); 0x80 = delay line off (the pedal keeps the range elsewhere) (CC 17).
+const RANGE_BYTE=3, DELAY_OFF_BIT=0x80;
+// Byte 7: bits 7-5 = delay line I/O (0 normal, 1 trails, 2 listen), bit 4 = dry signal ON (clear = dry kill), bit 3 = engaged.
+// Dry kill is CC 21 = 7 (on) / 6 (off); the old map had them swapped. Confirmed by ear on the pedal 2026-11-17.
+const IO_BYTE=7, IO_MODES=["normal","trails","listen"], DRY_ON_BIT=0x10;
+// Byte 8 bit 4 = ENV → EXP (CC 23 = 9/10).
+const ENV_BIT=0x10;
+// Byte 27 bits 2-0 = EXP target: 0 R, 1 T, 2 M, 3 S, 4 D, 5 none (CC 23 = 3-8). Bits 7-3 (per-knob follow) kept as is.
+const EXP_BYTE=27, EXP_CODES=["R","T","M","S","D","none"];
+// Byte 31 = 2nd tap volume as attenuation: CC 76 = 0 → 0xFF, 64 → 0x7F, 127 → 0x03.
+const TAP2_BYTE=31, tap2FromByte=b=>b<=3?127:Math.max(0,Math.min(127,Math.round((255-b)/2))), tap2ToByte=v=>Math.max(3,255-2*v);
+// Bytes 28/29/30 = cutoff of the default / LP / TAPE filter, a signed byte −128…127 (MIDI CC 74 writes 4×CC − 128).
+// COMB has no cutoff byte (CC 74 changes nothing with COMB on). Editor 0–127 ↔ signed 2v − 128.
+const CUTOFF_BYTES=[["cutoffDefault",28],["cutoffLP",29],["cutoffTape",30]];
+const cutFromByte=b=>Math.max(0,Math.min(127,Math.round(((b<<24>>24)+128)/2))), cutToByte=v=>(2*v-128)&255;
+// Byte 9 = tap pitch size in semitones (0–12): high nibble tap 1, low nibble tap 2. Up and down store the same
+// value, so the direction isn't in the 32 bytes; the editor keeps the direction it already has.
+const PITCH_BYTE=9;
+function usbStateFromRaw(hex){ const b=hexBytes(hex); for(const [k,i] of KNOB_BYTES) if(k!=="time") S[k]=Math.max(0,Math.min(127,Math.round(b[i]*127/knobMax())));
+  const ms=b[TEMPO_BYTE]<<8|b[TEMPO_BYTE+1]; if(ms) S.time=knobFromMs(ms);
+  const t1=b[TAPS_BYTE]>>5, t2=(b[TAPS_BYTE]>>2)&7;
+  if(t1>=1&&t1<=5){ S.tap1=TAPS[t1-1]; S.tap2=(t2>=1&&t2<=5)?TAPS[t2-1]:null; }  // right after a long press the pedal briefly has tap2 == tap1
+  const sf=b[SPECIAL_BYTE]>>5; S.reverse=!!(sf&1); S.duck=!!(sf&2);
+  const f=b[FILTER_BYTE]; S.filter=FILTER_TYPES[f>>6]; S.sweep=!!(f&0x10); S.crush=!!(f&0x20);
+  S.halo=!!(b[FX_BYTE]&HALO_BIT); S.pong=!!(b[FX_BYTE]&PONG_BIT);
+  S.lfo=b[LFO_BYTE]>>5; S.lfoSync=!!(b[LFO_BYTE]&LFO_SYNC_BIT);
+  S.delayOff=!!(b[RANGE_BYTE]&DELAY_OFF_BIT); if(!S.delayOff) S.range=RANGES[(b[RANGE_BYTE]>>5)&3]||S.range;
+  S.io=IO_MODES[(b[IO_BYTE]>>5)&7]||S.io; S.dryKill=!(b[IO_BYTE]&DRY_ON_BIT);
+  S.env=!!(b[SPECIAL_BYTE]&ENV_BIT); S.exp=EXP_CODES[b[EXP_BYTE]&7]||S.exp;
+  S.tap2Vol=tap2FromByte(b[TAP2_BYTE]);
+  for(const [k,i] of CUTOFF_BYTES) S[k]=cutFromByte(b[i]);
+  for(const [k,n] of [["pitch1",b[PITCH_BYTE]>>4],["pitch2",b[PITCH_BYTE]&15]]) S[k]=Math.min(12,n)*(S[k]<0?-1:1); }
+function usbComposeLive(){ const b=hexBytes(usb.live); for(const [k,i] of KNOB_BYTES) if(k!=="time") b[i]=Math.round(S[k]*knobMax()/127);
+  b[TAPS_BYTE]=((TAPS.indexOf(S.tap1)+1)<<5)|(S.tap2?(TAPS.indexOf(S.tap2)+1)<<2:0)|(b[TAPS_BYTE]&3);
+  b[SPECIAL_BYTE]=((S.reverse?1:0)|(S.duck?2:0))<<5|(S.env?ENV_BIT:0)|(b[SPECIAL_BYTE]&0x0F);
+  b[FILTER_BYTE]=(Math.max(0,FILTER_TYPES.indexOf(S.filter))<<6)|(S.crush?0x20:0)|(S.sweep?0x10:0)|(b[FILTER_BYTE]&0x0F);
+  b[FX_BYTE]=(b[FX_BYTE]&~(HALO_BIT|PONG_BIT))|(S.halo?HALO_BIT:0)|(S.pong?PONG_BIT:0);
+  b[LFO_BYTE]=(S.lfo&7)<<5|(S.lfoSync?LFO_SYNC_BIT:0)|(b[LFO_BYTE]&0x0F);
+  b[RANGE_BYTE]=(S.delayOff?DELAY_OFF_BIT:Math.max(0,RANGES.indexOf(S.range))<<5)|(b[RANGE_BYTE]&0x1F);
+  b[IO_BYTE]=Math.max(0,IO_MODES.indexOf(S.io))<<5|(S.dryKill?0:DRY_ON_BIT)|(b[IO_BYTE]&0x0F);
+  b[EXP_BYTE]=(b[EXP_BYTE]&0xF8)|Math.max(0,EXP_CODES.indexOf(S.exp));
+  b[TAP2_BYTE]=tap2FromByte(b[TAP2_BYTE])===S.tap2Vol?b[TAP2_BYTE]:tap2ToByte(S.tap2Vol);
+  for(const [k,i] of CUTOFF_BYTES) if(cutFromByte(b[i])!==S[k]) b[i]=cutToByte(S[k]);
+  b[PITCH_BYTE]=Math.min(12,Math.abs(S.pitch1))<<4|Math.min(12,Math.abs(S.pitch2));
+  if(usb.timeKnobMoved){ const ms=msFromKnob(S.time); b[TEMPO_BYTE]=ms>>8; b[TEMPO_BYTE+1]=ms&255; usb.timeKnobMoved=false; }
+  return bytesHex(b); }
+// Bytes 25-26 = the delay time in ms, big-endian; the same as the :UP t4 field. On firmware 107 both the
+// TIME knob and tap tempo write here, and byte 10 ("knob_time" in the 2014 app) is ignored.
+// Writing 0 drops the delay to 4 ms, so never zero it. Tested on hardware 2026-11-13.
+const TEMPO_BYTE=25, TIME_MIN_MS=4, TIME_MAX_MS=10000;
+const msFromKnob=v=>Math.round(TIME_MIN_MS*Math.pow(TIME_MAX_MS/TIME_MIN_MS,v/127));
+const knobFromMs=ms=>Math.max(0,Math.min(127,Math.round(127*Math.log(Math.max(ms,TIME_MIN_MS)/TIME_MIN_MS)/Math.log(TIME_MAX_MS/TIME_MIN_MS))));
+const usbTempoMs=hex=>{ const b=hexBytes(hex); return b[TEMPO_BYTE]<<8|b[TEMPO_BYTE+1]; };
+function usbSetTempo(ms){
+  if(!usb.port||!usb.live) return false;
+  ms=Math.max(1,Math.min(65535,Math.round(ms)));
+  const b=hexBytes(usbComposeLive()); b[TEMPO_BYTE]=ms>>8; b[TEMPO_BYTE+1]=ms&255;
+  usb.prevLive=usb.live; usb.live=bytesHex(b); usbSend("SP99 "+usb.live,{log:false,gap:15}); usbRenderLive();
+  return true;
+}
+// blink the TAP TEMPO LED at the pedal's tempo while connected over USB
+(function tempoBlink(){
+  const ms=usb.port&&usb.live?usbTempoMs(usb.live):0;
+  if(ms>=100){ const l=$("tapLed"); l.classList.add("on"); setTimeout(()=>l.classList.remove("on"),Math.min(80,ms/3)); }
+  setTimeout(tempoBlink, ms>=100?ms:250);
+})();
+const usbSnap=()=>[...KNOB_BYTES.map(([k])=>S[k]),S.tap1,S.tap2,S.reverse,S.duck,S.filter,S.sweep,S.crush,S.halo,
+  S.pong,S.lfo,S.lfoSync,S.range,S.delayOff,S.io,S.dryKill,S.env,S.exp,S.tap2Vol,S.cutoffDefault,S.cutoffLP,S.cutoffTape,S.pitch1,S.pitch2].join();
+function usbSetLive(hex){
+  if(hex===usb.live) return;
+  usb.prevLive=usb.live; usb.live=hex;
+  // ignore the pedal echoing our own edit back for a moment, so knobs don't fight the mouse
+  if(!usb.mapping && Date.now()-usb.lastSent>400){ const before=usbSnap(); usbStateFromRaw(hex); if(usbSnap()!==before){ render(); markDirty(); }
+    if(usbEngaged(hex)!==engaged){ engaged=usbEngaged(hex); renderEng(); } }
+  usbRenderLive();
+}
+// Byte 7 bit 3 = engaged (1) / bypassed (0). All stored presets have it set.
+const ENGAGE_BYTE=7, ENGAGE_BIT=0x08;
+const usbEngaged=hex=>!!(hexBytes(hex)[ENGAGE_BYTE]&ENGAGE_BIT);
+function usbWithEngage(hex,on){ const b=hexBytes(hex); b[ENGAGE_BYTE]=on?b[ENGAGE_BYTE]|ENGAGE_BIT:b[ENGAGE_BYTE]&~ENGAGE_BIT; return bytesHex(b); }
+async function usbSetEngage(on){
+  if(!usb.port||!usb.live) return false;
+  const hex=usbWithEngage(usb.live,on); if(hex===usb.live) return true;
+  usb.prevLive=usb.live; usb.live=hex; usbSend("SP99 "+hex,{log:false,gap:15}); usbRenderLive();
+  // the original app never switched bypass over USB, so check the pedal actually took it
+  await sleep(450); if(!usb.port) return false;
+  try{ await usbRequest("RP99",g=>/^RP99\s/.test(g),800); }catch{ return false; }
+  if(usbEngaged(usb.live)!==on){ engaged=usbEngaged(usb.live); renderEng(); toast("The pedal didn't accept engage/bypass over USB. Use its footswitch or MIDI."); return false; }
+  return true;
+}
+let usbKnobT=0;
+function usbStateSoon(){ if(!usb.port||!usb.live) return; clearTimeout(usbKnobT);
+  usbKnobT=setTimeout(()=>{ const hex=usbComposeLive(); if(hex===usb.live) return; usb.prevLive=usb.live; usb.live=hex; usbSend("SP99 "+hex,{log:false,gap:15}); render(); usbRenderLive(); },30); }
+function usbAudition(hex){ if(!HEX64.test(hex)) return; hex=hex.toUpperCase();
+  if(usb.live) hex=usbWithEngage(hex,usbEngaged(usb.live));  // loading a preset keeps the current engage/bypass state
+  usb.prevLive=usb.live; usb.live=hex; usbSend("SP99 "+usb.live);
+  usbStateFromRaw(usb.live); render(); markDirty(); usbRenderLive(); }
+async function usbStoreSlot(i,hex){
+  try{
+    await usbSend(`SP${pad2(i)} ${hex}`,{gap:120});
+    const back=await usbReadSlot(i);
+    if(back===hex) toast(`Saved to ${pad2(i)} on the pedal (verified over USB)`);
+    else { toast(`Wrote ${pad2(i)} but the pedal reads back different bytes. See the monitor.`); usbLog(`verify ${pad2(i)}: sent ${hex} got ${back}`); }
+  }catch(e){ toast("USB save failed: "+e.message); }
+}
+
+/* backup / restore */
+async function usbReadAllSlots(){
+  const slots=[]; let failed=0;
+  for(let n=0;n<60 && usb.port;n++){
+    usbSetStatus(`USB: reading ${pad2(n)}/59`,"tx");
+    let raw=null; for(let k=0;k<2&&!raw;k++) raw=await usbReadSlot(n).catch(()=>null);
+    if(raw) lib.slots[n].raw=raw; else failed++;
+    slots.push({n,name:lib.slots[n].name,raw});
+  }
+  saveLib(); renderList(); usbSetStatus(usb.port?"USB: Echolution 2":"USB off",usb.port?"ok":"");
+  return {slots,failed};
+}
+async function usbBackup(){
+  if(!usb.port) return toast("Connect USB first");
+  const btn=$("usbReadAll"); btn.disabled=true;
+  try{
+    const {slots,failed}=await usbReadAllSlots();
+    download({format:"echolocate-usb-backup",version:1,date:new Date().toISOString(),device:{si:usb.info,globals:usb.globals},slots},
+      `E2 USB Backup ${new Date().toISOString().slice(0,10)}.e2usb.json`);
+    toast(failed?`Backup saved, but ${failed} slot(s) didn't answer`:"All 60 presets read and saved to a backup file");
+  } finally { btn.disabled=false; usbSetStatus(usb.port?"USB: Echolution 2":"USB off",usb.port?"ok":""); }
+}
+async function usbRestore(d){
+  if(!usb.port) return toast("Connect USB first");
+  const todo=d.slots.filter(s=>s&&HEX64.test(s.raw||"")&&s.n>=0&&s.n<60);
+  if(!todo.length) return toast("That backup has no preset data");
+  if(!confirm(`Write ${todo.length} preset(s) from this backup to the pedal's memory? This overwrites those slots on the E2.`)) return;
+  let bad=0;
+  for(const s of todo){
+    usbSetStatus(`USB: writing ${pad2(s.n)}`,"tx");
+    const hex=s.raw.toUpperCase();
+    await usbSend(`SP${pad2(s.n)} ${hex}`,{gap:120});
+    const back=await usbReadSlot(s.n).catch(()=>null);
+    if(back!==hex){ bad++; usbLog(`verify ${pad2(s.n)} failed: got ${back}`); }
+    lib.slots[s.n].raw=hex; if(s.name) lib.slots[s.n].name=String(s.name).slice(0,32);
+  }
+  saveLib(); renderList(); usbSetStatus("USB: Echolution 2","ok");
+  toast(bad?`Restored, but ${bad} slot(s) didn't verify. See the monitor.`:`Restored ${todo.length} preset(s), all verified`);
+}
+
+/* MIDI → USB mapper: send each MIDI setting that isn't decoded in the USB bytes yet, read the live
+   preset (RP99) after each one, and record which bytes/bits moved. Each probe starts from the same
+   baseline (written with SP99), so results don't depend on order. Stored slots are never written. */
+const MAP_PROBES=(()=>{ const P=[], add=(group,n,v,label,o={})=>P.push({group,cc:n,v,label,...o});
+  // known fields first: they check the method works (filter → byte 6, reverse/duck → byte 8)
+  add("check",20,6,"Filter: comb (expect byte 6 = 11xxxxxx)"); add("check",22,4,"Reverse (expect byte 8 bit 5)");
+  RANGES.forEach((r,i)=>add("range",17,3+i,"Time range: "+r));
+  add("delayOff",17,2,"Delay line on/off toggle",{undo:[[17,2]]});
+  ["off","pong","halo","pong+halo"].forEach((s,i)=>add("sfx",18,3+i,"SFX: "+s));
+  Object.entries(IO_CC).forEach(([k,v])=>add("io",21,v,"Delay line I/O: "+k));
+  add("dry",21,7,"Dry kill: on"); add("dry",21,6,"Dry kill: off");
+  EXP_CYCLE.forEach((e,i)=>add("exp",23,3+i,"EXP target: "+e));
+  add("env",23,9,"ENV→EXP: on"); add("env",23,10,"ENV→EXP: off");
+  for(let i=0;i<8;i++) add("lfo",24,3+i,"LFO: "+(i>3?"super ":"")+LFO_NAMES[i%4]);
+  add("lfoSync",24,2,"LFO sync toggle",{undo:[[24,2]]});
+  for(const v of [0,64,127]) add("cutoff",74,v,"Cutoff (active filter) = "+v);
+  for(const v of [0,64,127]) add("tap2Vol",76,v,"2nd tap volume = "+v);
+  for(const p of [-12,-1,0,1,12]) { add("pitch1",77,pitchVal(p),"Tap 1 pitch "+(p>0?"+":"")+p); add("pitch2",78,pitchVal(p),"Tap 2 pitch "+(p>0?"+":"")+p); }
+  add("engage",27,4,"Bypass (expect byte 7 bit 3 = 0)",{undo:[[27,3]]});
+  return P; })();
+// Pass 2: tap pitch and cutoff came back partial in pass 1, so sweep them. "pre" CCs run before each probe.
+const MAP_SWEEP=(()=>{ const P=[];
+  for(let v=0;v<=40;v++) P.push({group:"pitch1",cc:77,v,label:"Tap 1 pitch CC="+v});
+  for(let v=0;v<=40;v++) P.push({group:"pitch2",cc:78,v,label:"Tap 2 pitch CC="+v});
+  for(const f of ["off","lp","tape","comb"]) for(let v=0;v<=127;v+=8) P.push({group:"cutoff-"+f,cc:74,v:Math.min(v,127),pre:[[20,FILTER_CC[f]]],label:`Cutoff (${f}) = ${v}`});
+  for(const f of ["off","lp","tape","comb"]) P.push({group:"cutoff-"+f,cc:74,v:127,pre:[[20,FILTER_CC[f]]],label:`Cutoff (${f}) = 127`});
+  for(let v=0;v<=127;v+=8) P.push({group:"tap2Vol",cc:76,v,label:"2nd tap volume = "+v});
+  return P; })();
+const MAP_SETS={main:MAP_PROBES,sweep:MAP_SWEEP};
+const map={running:false,stop:false,result:null};
+const mapRead=()=>usbRequest("RP99",g=>/^RP99\s/.test(g),1000).then(g=>g.split(/\s+/)[1].toUpperCase());
+const mapCC=(n,v,label)=>{ out.send([0xB0|settings.ch,n&127,v&127]); logLine(`OUT CC ${String(n).padStart(3)} = ${String(v).padStart(3)}   [mapper] ${label}`); };
+function mapDiff(a,b){ const A=hexBytes(a),B=hexBytes(b),d=[]; for(let i=0;i<32;i++) if(A[i]!==B[i]) d.push({byte:i,before:A[i],after:B[i],bits:(A[i]^B[i])}); return d; }
+const bin8=x=>x.toString(2).padStart(8,"0");
+function mapLine(p,d,noisy){
+  const real=d.filter(x=>!noisy.has(x.byte));
+  const txt=real.length?real.map(x=>`<b>b${x.byte}</b> ${bin8(x.before)}→${bin8(x.after)}`).join("  "):"no change";
+  return `CC${String(p.cc).padStart(2)}=${String(p.v).padStart(3)}  ${p.label.padEnd(34)} ${txt}`;
+}
+async function mapRun(){
+  if(map.running) return;
+  if(!usb.port||!usb.live) return toast("Connect USB first");
+  if(!out) return toast("Pick the pedal's MIDI output first (MIDI and USB are both needed)");
+  const O=$("mapOut"); O.innerHTML=""; const say=s=>{ O.innerHTML+=s+"\n"; O.scrollTop=O.scrollHeight; };
+  map.running=true; map.stop=false; usb.mapping=true;
+  $("mapRun").disabled=true; $("mapStop").disabled=false; $("mapSave").disabled=true;
+  const settle=Math.max(250,+settings.mapSettle||0);
+  const set=$("mapSet").value||"main", PROBES=MAP_SETS[set];
+  const res={format:"echolocate-midi-usb-map",version:1,set,date:new Date().toISOString(),device:usb.info,midiChannel:settings.ch+1,settleMs:settle,baseline:null,noise:[],probes:[]};
+  map.result=res;
+  try{
+    const base=await mapRead(); res.baseline=base;
+    say(`Baseline ${base}`);
+    // bytes that move with nothing sent (e.g. tempo/counter fields) are flagged, not counted as results
+    const noisy=new Set();
+    for(let k=0;k<3;k++){ await sleep(settle); const again=await mapRead(); mapDiff(base,again).forEach(x=>noisy.add(x.byte)); }
+    res.noise=[...noisy];
+    say(noisy.size?`Bytes that change on their own (ignored): ${[...noisy].join(", ")}`:"No bytes change on their own.");
+    let i=0;
+    for(const p of PROBES){
+      if(map.stop||!usb.port) break;
+      usbSetStatus(`USB: mapping ${++i}/${PROBES.length}`,"tx");
+      await usbSend("SP99 "+base,{log:false,gap:60}); await sleep(settle/2);
+      if(p.pre){ for(const [n,v] of p.pre) mapCC(n,v,"set up "+p.label); await sleep(settle); }
+      const before=await mapRead();
+      mapCC(p.cc,p.v,p.label); await sleep(settle);
+      const after=await mapRead();
+      const d=mapDiff(before,after);
+      if(p.undo){ for(const [n,v] of p.undo) mapCC(n,v,"undo "+p.label); await sleep(settle); }
+      const restored=p.undo?await mapRead():null;
+      res.probes.push({group:p.group,cc:p.cc,value:p.v,label:p.label,before,after,changed:d.map(x=>({...x,noisy:noisy.has(x.byte)})),...(restored?{afterUndo:restored}:{})});
+      say(mapLine(p,d,noisy));
+    }
+    await usbSend("SP99 "+base,{log:false,gap:60});   // put the live sound back how it was
+    if(PROBES.some(p=>p.cc===27)) mapCC(27,usbEngaged(base)?3:4,"restore engage/bypass");
+    say(map.stop?"Stopped. The live sound was put back.":"Done. The live sound was put back. Click Save Results and send the file over.");
+  }catch(e){ say("Error: "+e.message); toast("Mapper stopped: "+e.message); }
+  finally{
+    map.running=false; usb.mapping=false; usb.lastSent=Date.now();
+    $("mapRun").disabled=false; $("mapStop").disabled=true; $("mapSave").disabled=!res.probes.length;
+    if(usb.port) usbSetStatus("USB: Echolution 2","ok");
+    await usbPollLive();
+  }
+}
+
+/* display */
+function usbRenderInfo(){
+  const el=$("usbInfo");
+  if(!usb.port){ el.innerHTML="Not connected. Plug the pedal's USB port into the computer and click <b>Connect USB</b>."; return; }
+  el.innerHTML=`Device: <b>${(usb.info||[]).join(" ")||"?"}</b> &nbsp; Globals (RG): <b>${usb.globals||"—"}</b>`;
+}
+function usbDecode(hex){
+  const b=hexBytes(hex), w=i=>b[i]<<8|b[i+1], hi3=x=>x>>5, K=["R","T","M","S","D"];
+  const out=[["LFO (b2)",`${(b[2]>>5)>3?"super ":""}${LFO_NAMES[(b[2]>>5)&3]}${b[2]&16?" +sync":""}`],["Range (b3)",b[3]&DELAY_OFF_BIT?"delay off":RANGES[(b[3]>>5)&3]||hi3(b[3])],["FX (b4)",`${[b[4]&PONG_BIT?"pong":"",b[4]&HALO_BIT?"halo":""].filter(Boolean).join("+")||"—"}${b[4]&~(HALO_BIT|PONG_BIT)?" · 0x"+(b[4]&~(HALO_BIT|PONG_BIT)).toString(16):""}`],["Taps (b5)",`${TAPS[hi3(b[5])-1]||hi3(b[5])}${(b[5]>>2)&7?" + "+(TAPS[((b[5]>>2)&7)-1]||((b[5]>>2)&7)):""}`],
+    ["Filter (b6)",`${["none","LP","TAPE","COMB"][b[6]>>6]}${b[6]&16?" +sweep":""}${b[6]&32?" +crush":""}`],["I/O (b7)",`${IO_MODES[hi3(b[7])]||hi3(b[7])}${b[7]&16?"":" +dry kill"}${b[7]&8?" · engaged":" · bypassed"}`],["Special (b8)",`${["off","reverse","duck","reverse+duck"][hi3(b[8])&3]}${b[8]&16?" · env→exp":""}`],
+    ["Exp target (b27)",EXP_CODES[b[27]&7]||b[27]&7],["Tap pitches (b9)",`±${b[9]>>4} / ±${b[9]&15}`],["2nd tap vol (b31)",tap2FromByte(b[31])],["Cutoffs (b28–30)",CUTOFF_BYTES.map(([,i])=>cutFromByte(b[i])).join(" / ")],["Exp → knobs",K.filter((_,k)=>b[27]>>(7-k)&1).join("")||"—"],["Env → knobs",K.filter((_,k)=>w(0)>>(15-2*k)&1).join("")||"—"],
+    ["Inverted",K.filter((_,k)=>w(0)>>(14-2*k)&1).join("")||"—"],["Env sens/rel (b14)",`${b[14]>>6}/${b[14]&63}`],["Delay time (b25–26)",w(25)+" ms"]];
+  KNOB_BYTES.forEach(([k,i],j)=>{ const x=w(15+2*j); out.push(...(i==null?[]:[[`${k} knob (b${i})`,b[i]]]),[`${k} heel→toe`,`${x>>5&31}→${x&31} s${x>>14} r${x>>10&15}`]); });
+  return out;
+}
+function usbRenderLive(){
+  const B=$("usbBytes"), D=$("usbDecoded");
+  if(!usb.live){ B.innerHTML=""; D.innerHTML=""; return; }
+  const now=hexBytes(usb.live), prev=usb.prevLive?hexBytes(usb.prevLive):now;
+  if(B.children.length!==32){ B.innerHTML=""; for(let i=0;i<32;i++) B.append(h("span",{},"")); }
+  now.forEach((v,i)=>{ const s=B.children[i]; s.innerHTML=`${v.toString(16).toUpperCase().padStart(2,"0")}<small>${i}</small>`;
+    if(v!==prev[i]){ s.classList.add("chg"); clearTimeout(s._t); s._t=setTimeout(()=>s.classList.remove("chg"),1500); } });
+  const dPrev=usb.prevLive?usbDecode(usb.prevLive):null;
+  D.innerHTML=""; usbDecode(usb.live).forEach(([k,v],i)=>{ const c=dPrev&&String(dPrev[i][1])!==String(v); D.append(h("div",{class:c?"chg":""},h("span",{},k),h("b",{},String(v)))); });
+}
+
+/* serial-port picker (Electron); in Chrome the browser shows its own */
+if(window.echolocation) window.echolocation.onSerialPorts(ports=>{
+  const d=$("dlg"); let done=false; const choose=id=>{ if(done) return; done=true; window.echolocation.chooseSerialPort(id); };
+  if(!ports.length){ choose(""); toast("No serial ports found. Is the pedal plugged in over USB?"); return; }
+  $("dlgTitle").textContent="Choose the pedal's USB port";
+  $("dlgBody").textContent="The Echolution 2 shows up as a USB serial port (on a Mac usually “usbmodem…”).";
+  const sel=$("dlgSel"); sel.innerHTML="";
+  for(const p of ports) sel.add(new Option(`${p.displayName||p.portName}${p.portName&&p.displayName?"  ("+p.portName+")":""}${p.vendorId?"  ["+p.vendorId+":"+p.productId+"]":""}`,p.portId));
+  const guess=ports.find(p=>/pigtronix|echol/i.test(p.displayName))||ports.find(p=>/usbmodem|ACM/i.test(p.portName))||ports[0];
+  sel.value=guess.portId;
+  $("dlgOk").onclick=()=>{ choose(sel.value); d.close(); }; $("dlgCancel").onclick=()=>{ choose(""); d.close(); };
+  d.onclose=()=>{ choose(""); d.onclose=null; };
+  d.showModal();
+});
+
+$("usbBtn").onclick=()=>usb.port?usbDisconnect():usbConnect();
+$("usbReadAll").onclick=usbBackup;
+$("mapRun").onclick=mapRun;
+$("mapStop").onclick=()=>{ map.stop=true; };
+$("mapSave").onclick=()=>{ if(map.result) download(map.result,`E2 MIDI-USB map ${new Date().toISOString().slice(0,16).replace(/:/g,"")}.e2map.json`); };
+$("usbRestore").onclick=()=>{ if(!usb.port) return toast("Connect USB first"); fileMode="usb"; $("fileIn").value=""; $("fileIn").click(); };
+$("usbKnobMax").value=String(settings.usbKnobMax); $("vKnobMax").textContent="";
+$("usbKnobMax").onchange=e=>{ settings.usbKnobMax=+e.target.value; saveSettings(); if(usb.live){ usbStateFromRaw(usb.live); render(); } };
+$("usbPoll").checked=settings.usbPoll; $("usbPoll").onchange=e=>{ settings.usbPoll=e.target.checked; saveSettings(); };
+setInterval(()=>{ if(usb.port&&settings.usbPoll&&!usb.mapping&&!usb.waiters.length&&Date.now()-usb.lastUp>1500&&Date.now()-usb.lastSent>500) usbPollLive(); },600);
+if(!("serial" in navigator)){ $("usbBtn").disabled=true; $("usbBtn").title="Web Serial isn't available in this browser. Use the Echolocation app, or Chrome/Edge."; }
+
+/* boot */
+loadSlot(0,false); renderEng(); updateWriteButtons(); initMidi();
+</script>
+</body>
+</html>

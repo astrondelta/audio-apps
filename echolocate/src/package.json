@@ -1,0 +1,26 @@
+{
+  "name": "echolocation",
+  "productName": "Echolocation",
+  "version": "1.0.0",
+  "description": "Preset editor for the Pigtronix Echolution 2, over MIDI and USB",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --universal",
+    "dist:mac": "electron-builder --mac dmg zip --universal",
+    "dist:win": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "local.echolocation",
+    "productName": "Echolocation",
+    "files": ["index.html", "main.js", "preload.js", "package.json"],
+    "mac": { "category": "public.app-category.music", "identity": null },
+    "dmg": { "title": "Echolocation" }
+  }
+}
