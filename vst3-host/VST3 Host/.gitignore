@@ -1,0 +1,4 @@
+obj/
+*.app/
+previous/
+.DS_Store

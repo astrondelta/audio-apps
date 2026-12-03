@@ -1,0 +1,64 @@
+FabFilter Pro-Q 3
+  ->
+  0
+  mono | Plugin refused 1 in, 2 out. Copying mono to both inputs (2 in, 2 out) | L -22.8 R -22.8 L-R -100.0
+  stereo | Stereo to stereo (2 in, 2 out) | L -22.8 R -22.8 L-R -19.8
+  stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+  back to mono | Plugin refused 1 in, 2 out. Copying mono to both inputs (2 in, 2 out) | L -22.8 R -22.8 L-R -100.0
+  bypass stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+Raum
+  ->
+  0
+  mono | True mono to stereo (1 in, 2 out) | L -20.9 R -20.9 L-R -22.8
+  stereo | Stereo to stereo (2 in, 2 out) | L -21.0 R -20.9 L-R -17.9
+  stereo, R only | Stereo to stereo (2 in, 2 out) | L -28.7 R -21.8 L-R -21.0
+  back to mono | True mono to stereo (1 in, 2 out) | L -20.9 R -20.9 L-R -22.8
+  bypass stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+NeuralAmpModeler
+  ->
+  0
+  mono | True mono to stereo (1 in, 2 out) | L -22.8 R -22.8 L-R -100.0
+  stereo | Stereo to stereo (2 in, 2 out) | L -25.8 R -25.8 L-R -100.0
+  stereo, R only | Stereo to stereo (2 in, 2 out) | L -28.8 R -28.8 L-R -100.0
+  back to mono | True mono to stereo (1 in, 2 out) | L -22.8 R -22.8 L-R -100.0
+  bypass stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+uaudio_galaxy_tape_echo
+  ->
+  0
+  mono | True mono to stereo (1 in, 2 out) | L -25.0 R -25.0 L-R -100.0
+  stereo | Stereo to stereo (2 in, 2 out) | L -25.0 R -25.0 L-R -22.1
+  stereo, R only | Stereo to stereo (2 in, 2 out) | L -46.6 R -25.0 L-R -25.1
+  back to mono | True mono to stereo (1 in, 2 out) | L -25.0 R -25.0 L-R -100.0
+  bypass stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+uaudio_pure_plate
+  ->
+  0
+  mono | True mono to stereo (1 in, 2 out) | L -27.4 R -27.3 L-R -24.7
+  stereo | Stereo to stereo (2 in, 2 out) | L -30.2 R -30.2 L-R -27.5
+  stereo, R only | Stereo to stereo (2 in, 2 out) | L -33.3 R -33.3 L-R -30.6
+  back to mono | True mono to stereo (1 in, 2 out) | L -27.4 R -27.3 L-R -24.7
+  bypass stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+bx_rooMS
+  ->
+  0
+  mono | Plugin refused 1 in, 2 out. Copying mono to both inputs (2 in, 2 out) | L -24.4 R -24.5 L-R -21.4
+  stereo | Stereo to stereo (2 in, 2 out) | L -24.4 R -24.5 L-R -21.4
+  stereo, R only | Stereo to stereo (2 in, 2 out) | L -45.1 R -24.5 L-R -24.5
+  back to mono | Plugin refused 1 in, 2 out. Copying mono to both inputs (2 in, 2 out) | L -24.3 R -24.6 L-R -21.4
+  bypass stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+Serum2
+  ->
+  0
+  mono | Using the plugin's own layout (0 in, 2 out) | L -100.0 R -100.0 L-R -100.0
+  stereo | Using the plugin's own layout (0 in, 2 out) | L -100.0 R -100.0 L-R -100.0
+  stereo, R only | Using the plugin's own layout (0 in, 2 out) | L -100.0 R -100.0 L-R -100.0
+  back to mono | Using the plugin's own layout (0 in, 2 out) | L -100.0 R -100.0 L-R -100.0
+  bypass stereo, R only | Using the plugin's own layout (0 in, 2 out) | L -100.0 R -22.8 L-R -22.8
+TR5 Tape Echo
+  ->
+  0
+  mono | True mono to stereo (1 in, 2 out) | L -28.0 R -28.0 L-R -27.6
+  stereo | Stereo to stereo (2 in, 2 out) | L -100.0 R -100.0 L-R -100.0
+  stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -100.0 L-R -100.0
+  back to mono | True mono to stereo (1 in, 2 out) | L -100.0 R -100.0 L-R -100.0
+  bypass stereo, R only | Stereo to stereo (2 in, 2 out) | L -100.0 R -22.8 L-R -22.8
